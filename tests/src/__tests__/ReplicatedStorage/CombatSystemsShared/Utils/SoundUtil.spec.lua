@@ -8,6 +8,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("SoundUtil", function()
 	it("plays a sound with the requested name", function()
 		local playCallCount = 0

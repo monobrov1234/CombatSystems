@@ -1,0 +1,41 @@
+--!strict
+
+-- IMPORTS INTERNAL
+local components: { ModuleScript } = {
+	script.Parent.Platform.Internal.PlayerGroupService,
+	script.Parent.GunSystem.Platform.Internal.GunStateService,
+	script.Parent.GunSystem.Equipment.Internal.GunHandlingService,
+	script.Parent.MunitionSystem.Platform.Internal.MunitionService,
+	script.Parent.GunSystem.Fire.Internal.GunFireService,
+	script.Parent.GunSystem.Fire.Internal.GunFireValidator,
+	script.Parent.GunSystem.Reload.Internal.GunReloadService,
+	script.Parent.GunSystem.Rig.Internal.GunRigService,
+	script.Parent.MunitionSystem.Ballistics.Internal.FastcastBallisticHandler,
+	script.Parent.MunitionSystem.Ballistics.Internal.RaycastBallisticHandler,
+	script.Parent.MunitionSystem.Hit.Internal.MunitionHitService,
+	script.Parent.MunitionSystem.Destructible.Internal.DObjectHitService,
+	script.Parent.MunitionSystem.Fire.Internal.FastcastFireHandler,
+	script.Parent.MunitionSystem.Fire.Internal.RaycastFireHandler,
+	script.Parent.MunitionSystem.Humanoid.Internal.AccessoryQueryService,
+	script.Parent.MunitionSystem.Humanoid.Internal.HumanoidHitHandler,
+	script.Parent.MunitionSystem.Humanoid.Internal.HumanoidLimbDestroyHandler,
+	script.Parent.TurretSystem.Platform.Internal.TurretStateService,
+	script.Parent.TurretSystem.Fire.Internal.TurretFireService,
+	script.Parent.TurretSystem.Fire.Internal.TurretFireValidator,
+	script.Parent.TurretSystem.Reload.Internal.TurretReloadService,
+	script.Parent.TurretSystem.Rig.Internal.TurretRigService,
+	script.Parent.TurretSystem.Rotation.Internal.TurretRotationService,
+	script.Parent.TurretSystem.Seat.Internal.TurretSeatService,
+	script.Parent.TurretSystem.View.Internal.TurretViewService,
+	script.Parent.VehicleSystem.Rig.Internal.VehicleRigService,
+	script.Parent.VehicleSystem.Spawn.Internal.VehicleSpawnerService,
+	script.Parent.VehicleSystem.Admin.Internal.VehicleAdminService,
+	script.Parent.VehicleSystem.Damage.Internal.VehicleHitmarkHandler,
+	script.Parent.VehicleSystem.Damage.Internal.VehicleKillOnDestroyHandler,
+	script.Parent.VehicleSystem.Damage.Internal.VehicleRustifyHandler,
+	script.Parent.VehicleSystem.Damage.Internal.VehicleWreckDestroyHandler,
+	script.Parent.VehicleSystem.Migration.Internal.TrekConversionService,
+	script.Parent.VehicleSystem.Seat.Internal.VehicleSeatService,
+}
+
+return components

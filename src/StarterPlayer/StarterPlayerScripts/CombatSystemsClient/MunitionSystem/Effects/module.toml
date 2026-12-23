@@ -1,0 +1,8 @@
+name = "client.munition.effects"
+allowedDependencies = [
+	"client.munition.platform",
+	"client.munition.platform :: events",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.platform",
+]

@@ -85,7 +85,30 @@ return {
 		-- Whether a coaxial machine gun is available
 		EnableCoax = false,
 		-- Configuration module for the coaxial weapon
-		CoaxConfig = require(script.Parent.Parent.Coax["Tank 7.62mm"] :: nil),
+		CoaxConfig = {
+			FirerateRPM = 650,
+			ReloadDuration = 3,
+			ClipSize = 100,
+			AmmoSize = 500,
+			AmmoType = "7.62mm AP",
+			AmmoIconId = nil :: number?,
+			SpreadConfig = {
+				Yaw = 0.4,
+				Pitch = 0.4,
+			},
+			RecoilConfig = {
+				Yaw = 0,
+				Pitch = 0,
+				Strength = 0,
+				LerpTime = 0,
+			},
+			DecorConfig = {
+				SoundsConfig = {
+					FireSound = nil :: Sound?,
+					ReloadSound = nil :: Sound?,
+				},
+			},
+		},
 	},
 
 	ZoomConfig = {

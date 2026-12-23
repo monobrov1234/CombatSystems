@@ -1,0 +1,10 @@
+name = "client.vehicle.driving"
+allowedDependencies = [
+	"client.movement",
+	"client.platform",
+	"client.turret.platform",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+	"shared.vehicle",
+]

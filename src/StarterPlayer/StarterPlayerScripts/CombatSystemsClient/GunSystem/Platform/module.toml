@@ -1,0 +1,9 @@
+name = "client.gun.platform"
+allowedDependencies = [
+	"client.munition.cursor",
+	"client.platform",
+	"shared.gun",
+	"shared.munition",
+	"shared.platform",
+	"shared.platform :: util",
+]

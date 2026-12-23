@@ -1,19 +1,21 @@
 --!strict
 
-local Connection = {}
-Connection.__index = Connection
+local module = {}
+module.__index = module
 
+-- TYPES
 export type Callback = (...any) -> ...any
 
-export type SelfObject = typeof(setmetatable({}, Connection)) & {
+export type SelfObject = typeof(setmetatable({}, module)) & {
 	_connectCallback: Callback,
 	_priority: number,
 	_disconnectCallback: Callback,
 	_disconnected: boolean,
 }
 
-function Connection.new(callback: Callback, priority: number, disconnectCallback: Callback): SelfObject
-	local self = setmetatable({}, Connection) :: SelfObject
+-- PUBLIC API
+function module.new(callback: Callback, priority: number, disconnectCallback: Callback): SelfObject
+	local self = setmetatable({}, module) :: SelfObject
 	self._connectCallback = callback
 	self._priority = priority
 	self._disconnectCallback = disconnectCallback
@@ -21,18 +23,18 @@ function Connection.new(callback: Callback, priority: number, disconnectCallback
 	return self
 end
 
-function Connection:getCallback(): Callback
+function module:getCallback(): Callback
 	return self._connectCallback
 end
 
-function Connection:getPriority(): number
+function module:getPriority(): number
 	return self._priority
 end
 
-function Connection:disconnect()
+function module:disconnect()
 	if self._disconnected then return end
 	self._disconnectCallback()
 	self._disconnected = true
 end
 
-return Connection
+return module

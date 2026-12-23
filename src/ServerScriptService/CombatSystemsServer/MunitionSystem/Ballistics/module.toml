@@ -1,0 +1,8 @@
+name = "server.munition.ballistics"
+allowedDependencies = [
+	"server.munition.platform",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.platform",
+	"shared.platform :: util",
+]

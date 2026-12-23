@@ -1,0 +1,7 @@
+name = "server.vehicle.admin"
+allowedDependencies = [
+	"server.vehicle.spawn",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.vehicle",
+]

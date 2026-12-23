@@ -1,0 +1,9 @@
+name = "client.turret.rotation"
+allowedDependencies = [
+	"client.munition.cursor",
+	"client.turret.platform",
+	"client.turret.platform :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+]

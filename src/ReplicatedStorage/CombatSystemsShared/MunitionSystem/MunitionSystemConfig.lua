@@ -1,3 +1,3 @@
 return {
-	ProjectileFolder = workspace:WaitForChild("Projectiles"),
+	ProjectileFolder = workspace.Projectiles,
 }

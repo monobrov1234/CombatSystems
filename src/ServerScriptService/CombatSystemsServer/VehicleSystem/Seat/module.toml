@@ -1,0 +1,8 @@
+name = "server.vehicle.seat"
+allowedDependencies = [
+	"server.platform",
+	"server.vehicle.rig :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.vehicle",
+]

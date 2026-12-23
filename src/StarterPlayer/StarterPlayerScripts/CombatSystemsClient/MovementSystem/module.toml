@@ -1,0 +1,7 @@
+name = "client.movement"
+allowedDependencies = [
+	"client.platform",
+	"shared.movement",
+	"shared.platform",
+	"shared.platform :: util",
+]

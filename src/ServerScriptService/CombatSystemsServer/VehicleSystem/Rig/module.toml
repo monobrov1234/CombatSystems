@@ -1,0 +1,10 @@
+name = "server.vehicle.rig"
+allowedDependencies = [
+	"server.platform",
+	"server.turret.rig",
+	"shared.munition",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.vehicle",
+	"shared.vehicle :: configs",
+]

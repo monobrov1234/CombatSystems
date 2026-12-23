@@ -1,0 +1,11 @@
+name = "client.gun.hud"
+allowedDependencies = [
+	"client.gun.fire :: events",
+	"client.gun.platform",
+	"client.gun.platform :: events",
+	"client.gun.reload :: events",
+	"client.platform",
+	"shared.gun",
+	"shared.platform",
+	"shared.platform :: util",
+]

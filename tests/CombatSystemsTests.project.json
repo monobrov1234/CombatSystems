@@ -1,6 +1,9 @@
-
 {
   "name": "CombatSystemsTests",
+  "globIgnorePaths": [
+    "**/module.toml",
+    "**/interface.toml"
+  ],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
@@ -40,6 +43,21 @@
         "$className": "StarterPlayerScripts",
         "$ignoreUnknownInstances": true,
         "$path": "../src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "Projectiles": {
+        "$className": "Folder"
+      },
+      "SpawnableVehicles": {
+        "$className": "Folder",
+        "$properties": {
+          "Tags": [
+            "SpawnableVehicles"
+          ]
+        }
       }
     }
   }

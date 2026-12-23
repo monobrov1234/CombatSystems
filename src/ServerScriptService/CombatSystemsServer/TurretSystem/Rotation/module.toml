@@ -1,0 +1,2 @@
+name = "server.turret.rotation"
+allowedDependencies = ["server.turret.platform", "shared.platform"]

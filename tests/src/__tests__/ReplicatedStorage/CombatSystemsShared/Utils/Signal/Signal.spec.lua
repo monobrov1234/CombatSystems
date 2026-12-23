@@ -8,6 +8,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("Signal", function()
 	it("fires connected callbacks with the provided arguments", function()
 		local signal = Signal.new()

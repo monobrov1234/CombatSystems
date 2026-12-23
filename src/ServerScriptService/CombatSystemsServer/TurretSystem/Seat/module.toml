@@ -1,0 +1,9 @@
+name = "server.turret.seat"
+allowedDependencies = [
+	"server.platform",
+	"server.turret.rig :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+	"shared.vehicle",
+]

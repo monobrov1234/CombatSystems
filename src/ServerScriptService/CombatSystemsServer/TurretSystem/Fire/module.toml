@@ -1,0 +1,9 @@
+name = "server.turret.fire"
+allowedDependencies = [
+	"server.munition.platform",
+	"server.munition.platform :: events",
+	"server.turret.platform",
+	"shared.munition",
+	"shared.platform",
+	"shared.turret",
+]

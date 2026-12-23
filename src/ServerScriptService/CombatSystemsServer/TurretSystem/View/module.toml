@@ -1,0 +1,8 @@
+name = "server.turret.view"
+allowedDependencies = [
+	"server.platform",
+	"server.turret.platform",
+	"shared.platform",
+	"shared.turret",
+	"shared.vehicle",
+]

@@ -1,0 +1,12 @@
+name = "client.turret.fire"
+allowedDependencies = [
+	"client.munition.platform",
+	"client.turret.audio",
+	"client.turret.platform",
+	"client.turret.platform :: events",
+	"client.turret.reload",
+	"client.turret.reload :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+]

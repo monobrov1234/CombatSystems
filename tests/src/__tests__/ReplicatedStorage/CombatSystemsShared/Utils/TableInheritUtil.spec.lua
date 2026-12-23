@@ -8,6 +8,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("TableInheritUtil", function()
 	describe("inheritConfig", function()
 		it("uses the most specific config to override defaults", function()

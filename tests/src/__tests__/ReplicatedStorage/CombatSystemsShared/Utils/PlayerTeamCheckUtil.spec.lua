@@ -8,6 +8,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("PlayerTeamCheckUtil", function()
 	describe("isInAnyWhitelistedTeam", function()
 		it("returns true when the player's team is whitelisted", function()

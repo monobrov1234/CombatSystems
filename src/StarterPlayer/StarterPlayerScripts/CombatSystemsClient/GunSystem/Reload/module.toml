@@ -1,0 +1,8 @@
+name = "client.gun.reload"
+allowedDependencies = [
+	"client.gun.platform",
+	"client.gun.platform :: events",
+	"shared.gun",
+	"shared.platform",
+	"shared.platform :: util",
+]

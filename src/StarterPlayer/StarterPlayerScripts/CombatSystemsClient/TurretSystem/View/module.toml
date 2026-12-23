@@ -1,0 +1,11 @@
+name = "client.turret.view"
+allowedDependencies = [
+	"client.munition.cursor",
+	"client.platform",
+	"client.turret.platform",
+	"client.turret.platform :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+	"shared.vehicle",
+]

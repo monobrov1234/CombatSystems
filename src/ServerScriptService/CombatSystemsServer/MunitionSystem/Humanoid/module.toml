@@ -1,0 +1,11 @@
+name = "server.munition.humanoid"
+allowedDependencies = [
+	"server.platform",
+	"server.munition.hit :: events",
+	"server.munition.platform",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.munition.damage",
+	"shared.platform",
+	"shared.platform :: util",
+]

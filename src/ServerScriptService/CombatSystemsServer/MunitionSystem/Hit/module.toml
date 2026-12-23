@@ -1,0 +1,9 @@
+name = "server.munition.hit"
+allowedDependencies = [
+	"server.munition.platform",
+	"server.munition.platform :: events",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.platform",
+	"shared.platform :: util",
+]

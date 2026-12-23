@@ -9,6 +9,7 @@ local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 local afterEach = JestGlobals.afterEach
 
+-- TESTS
 describe("LoggerUtil", function()
 	afterEach(function()
 		JestGlobals.jest.restoreAllMocks()

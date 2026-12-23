@@ -8,6 +8,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("Connection", function()
 	it("returns the callback and priority passed to its constructor", function()
 		local callback = function() end

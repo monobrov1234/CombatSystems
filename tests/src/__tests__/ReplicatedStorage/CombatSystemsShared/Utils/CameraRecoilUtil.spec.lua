@@ -9,6 +9,7 @@ local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 local beforeEach = JestGlobals.beforeEach
 
+-- TESTS
 describe("CameraRecoilUtil", function()
 	local recoil
 

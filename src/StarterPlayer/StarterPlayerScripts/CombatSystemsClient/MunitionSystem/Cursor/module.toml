@@ -1,0 +1,6 @@
+name = "client.munition.cursor"
+allowedDependencies = [
+	"client.platform",
+	"shared.munition",
+	"shared.platform",
+]

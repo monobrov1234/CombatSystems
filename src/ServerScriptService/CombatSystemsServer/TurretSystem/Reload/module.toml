@@ -1,0 +1,6 @@
+name = "server.turret.reload"
+allowedDependencies = [
+	"server.turret.platform",
+	"shared.platform",
+	"shared.platform :: util",
+]

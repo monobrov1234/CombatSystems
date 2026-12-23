@@ -1,0 +1,9 @@
+name = "client.turret.reload"
+allowedDependencies = [
+	"client.turret.audio",
+	"client.turret.platform",
+	"client.turret.platform :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+]

@@ -1,7 +1,3 @@
---[[
-	Default config for every tracked vehicle
-]]
-
 return {
 	ConfigType = "Tracked",
 
@@ -16,10 +12,8 @@ return {
 		TorqueMultiplier = 250,
 	},
 
-	-- Tracked vehicle type special
 	MovementConfigTracked = {
-		-- Turn speed, closer to 1 = faster
-		TurnRate = 4, 
+		TurnRate = 4,
 	},
 
 	WheelConfig = {
@@ -33,9 +27,10 @@ return {
 	},
 
 	SuspensionConfig = {
-		FreeLength = 3.05,
-		LowerLimit = 0.5,
-		StiffnessMultiplier = 90,
-		DampingPercent = 10,
+		RideHeight = 0.87,
+		StaticSag = 2.18,
+		CompressionTravel = 0.67,
+		ExtensionTravel = 2.68,
+		DampingRatio = 0.474,
 	},
 }

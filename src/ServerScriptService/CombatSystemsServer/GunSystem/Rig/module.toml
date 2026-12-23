@@ -1,0 +1,7 @@
+name = "server.gun.rig"
+allowedDependencies = [
+	"server.platform",
+	"shared.gun",
+	"shared.platform",
+	"shared.platform :: util",
+]

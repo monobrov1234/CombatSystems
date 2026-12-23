@@ -1,0 +1,8 @@
+name = "client.vehicle.hud"
+allowedDependencies = [
+	"client.platform",
+	"client.vehicle.driving :: events",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.vehicle",
+]

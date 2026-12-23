@@ -1,0 +1,7 @@
+name = "client.vehicle.admin"
+allowedDependencies = [
+	"client.platform",
+	"shared.munition.destructible",
+	"shared.platform",
+	"shared.vehicle",
+]

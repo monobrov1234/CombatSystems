@@ -1,0 +1,18 @@
+{
+  "ClassName": "Highlight",
+  "Properties": {
+	"FillColor": [
+	  1,
+	  0,
+	  0
+	],
+	"OutlineColor": [
+	  1,
+	  1,
+	  1
+	],
+	"FillTransparency": 0.5,
+	"OutlineTransparency": 0,
+	"DepthMode": "AlwaysOnTop"
+  }
+}

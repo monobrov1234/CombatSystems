@@ -9,6 +9,7 @@ local it = JestGlobals.it
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 
+-- TESTS
 describe("ConnectionCleaner", function()
 	it("disconnects and removes a registered signal connection", function()
 		local signal = Signal.new()

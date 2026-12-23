@@ -1,0 +1,16 @@
+name = "client.turret.hud"
+allowedDependencies = [
+	"client.platform",
+	"client.turret.dropindicator :: events",
+	"client.turret.fire :: events",
+	"client.turret.platform",
+	"client.turret.platform :: events",
+	"client.turret.reload",
+	"client.turret.reload :: events",
+	"client.turret.rotation",
+	"shared.libraries",
+	"shared.munition",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+]

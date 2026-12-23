@@ -1,0 +1,10 @@
+name = "client.munition.suppression"
+allowedDependencies = [
+	"client.munition.platform",
+	"client.munition.platform :: events",
+	"client.platform",
+	"shared.libraries",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.platform",
+]

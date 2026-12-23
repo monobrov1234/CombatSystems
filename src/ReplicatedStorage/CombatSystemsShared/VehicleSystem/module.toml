@@ -1,0 +1,7 @@
+name = "shared.vehicle"
+allowedDependencies = [
+	"shared.munition",
+	"shared.munition.destructible",
+	"shared.platform",
+	"shared.platform :: util",
+]

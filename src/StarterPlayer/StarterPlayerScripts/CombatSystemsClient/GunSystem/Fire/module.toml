@@ -1,0 +1,13 @@
+name = "client.gun.fire"
+allowedDependencies = [
+	"client.gun.platform",
+	"client.gun.platform :: events",
+	"client.gun.reload",
+	"client.gun.zoom",
+	"client.movement",
+	"client.munition.platform",
+	"client.platform",
+	"shared.gun",
+	"shared.platform",
+	"shared.platform :: util",
+]

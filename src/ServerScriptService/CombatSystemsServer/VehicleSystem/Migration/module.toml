@@ -1,0 +1,2 @@
+name = "server.vehicle.migration"
+allowedDependencies = ["shared.platform", "shared.platform :: util"]

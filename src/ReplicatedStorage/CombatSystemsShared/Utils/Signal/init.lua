@@ -1,14 +1,25 @@
 --!strict
 
-local Signal = {}
+local module = {}
 local funcs = {}
-Signal.__index = Signal
+module.__index = module
 
 -- IMPORTS INTERNAL
 local Connection = require(script.Connection)
 
+-- TYPES
+export type Event<Args...> = {
+	connect: (Event<Args...>, (Args...) -> ...any, number?) -> Connection.SelfObject,
+	fire: (Event<Args...>, Args...) -> (),
+	destroy: (Event<Args...>) -> (),
+}
+export type SelfObject = typeof(setmetatable({}, module)) & {
+	_connections: { Connection.SelfObject },
+	_dirty: boolean,
+}
+
 -- FINALS
-Signal.Priority = {
+module.Priority = {
 	LOWEST = 0,
 	LOW = 25,
 	NORMAL = 50,
@@ -16,31 +27,26 @@ Signal.Priority = {
 	HIGHEST = 100,
 }
 
-export type SelfObject = typeof(setmetatable({}, Signal)) & {
-	_connections: { Connection.SelfObject },
-	_dirty: boolean,
-}
-
-function Signal.new(): SelfObject
-	local self = setmetatable({}, Signal) :: SelfObject
+-- PUBLIC API
+function module.new(): SelfObject
+	local self = setmetatable({}, module) :: SelfObject
 	self._connections = {}
 	self._dirty = false
 	return self
 end
 
-function Signal:destroy()
+function module:destroy()
 	self = self :: SelfObject
 	table.clear(self._connections)
 end
 
-function Signal:fire(...)
+function module:fire(...)
 	self = self :: SelfObject
 	funcs.checkSort(self)
 
 	local connections = self._connections
 	local i = 1
 
-	-- disconnect-safe loop
 	while i <= #connections do
 		local connection = connections[i]
 		local cancelled = connection:getCallback()(...)
@@ -51,9 +57,9 @@ function Signal:fire(...)
 	end
 end
 
-function Signal:connect(callback: Connection.Callback, priority: number?): Connection.SelfObject
+function module:connect(callback: Connection.Callback, priority: number?): Connection.SelfObject
 	self = self :: SelfObject
-	priority = priority or Signal.Priority.NORMAL
+	priority = priority or module.Priority.NORMAL
 
 	local connection: Connection.SelfObject
 	connection = Connection.new(callback, priority :: number, function()
@@ -65,6 +71,7 @@ function Signal:connect(callback: Connection.Callback, priority: number?): Conne
 	return connection
 end
 
+-- INTERNAL FUNCTIONS
 function funcs:disconnect(connection: Connection.SelfObject)
 	self = self :: SelfObject
 	local index: number? = table.find(self._connections, connection)
@@ -84,4 +91,4 @@ function funcs:checkSort()
 	end)
 end
 
-return Signal
+return module

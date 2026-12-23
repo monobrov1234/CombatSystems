@@ -1,0 +1,10 @@
+name = "client.munition.ballistics"
+allowedDependencies = [
+	"client.munition.platform",
+	"client.munition.platform :: events",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.munition.ballistics",
+	"shared.platform",
+	"shared.platform :: util",
+]

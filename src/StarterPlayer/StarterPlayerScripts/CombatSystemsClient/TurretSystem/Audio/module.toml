@@ -1,0 +1,2 @@
+name = "client.turret.audio"
+allowedDependencies = ["shared.platform", "shared.platform :: util"]

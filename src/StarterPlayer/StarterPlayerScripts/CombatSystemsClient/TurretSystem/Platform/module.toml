@@ -1,0 +1,9 @@
+name = "client.turret.platform"
+allowedDependencies = [
+	"client.munition.cursor",
+	"client.platform",
+	"shared.munition",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.turret",
+]

@@ -1,0 +1,41 @@
+--!strict
+
+-- IMPORTS INTERNAL
+local components: { ModuleScript } = {
+	script.Parent.Platform.Internal.CharacterService,
+	script.Parent.MunitionSystem.Cursor.Internal.CursorController,
+	script.Parent.GunSystem.Platform.Internal.BackpackController,
+	script.Parent.GunSystem.Platform.Internal.GunController,
+	script.Parent.GunSystem.Reload.Internal.GunReloadController,
+	script.Parent.GunSystem.Zoom.Internal.GunZoomService,
+	script.Parent.MovementSystem.Internal.MovementController,
+	script.Parent.GunSystem.Fire.Internal.GunFireController,
+	script.Parent.GunSystem.Animation.Internal.GunAnimationController,
+	script.Parent.GunSystem.Animation.Internal.GunHandlingController,
+	script.Parent.GunSystem.Hud.Internal.GunGuiController,
+	script.Parent.MunitionSystem.Ballistics.Internal.FastcastBallisticHandler,
+	script.Parent.MunitionSystem.Ballistics.Internal.RaycastBallisticHandler,
+	script.Parent.MunitionSystem.Effects.Internal.BulletImpactFXHandler,
+	script.Parent.MunitionSystem.Effects.Internal.CosmeticBulletTrailFXHandler,
+	script.Parent.MunitionSystem.Effects.Internal.FakeProjectileTrailFXHandler,
+	script.Parent.MunitionSystem.Effects.Internal.FlashShootFXHandler,
+	script.Parent.MunitionSystem.Hitmark.Internal.HitmarkController,
+	script.Parent.MunitionSystem.Suppression.Internal.SuppressUtil,
+	script.Parent.MunitionSystem.Suppression.Internal.SuppressionController,
+	script.Parent.TurretSystem.Audio.Internal.TurretSoundController,
+	script.Parent.TurretSystem.Platform.Internal.TurretStateController,
+	script.Parent.TurretSystem.Platform.Internal.TurretViewController,
+	script.Parent.TurretSystem.DropIndicator.Internal.TurretDropIndicatorController,
+	script.Parent.TurretSystem.Reload.Internal.TurretReloadController,
+	script.Parent.TurretSystem.Fire.Internal.TurretFireController,
+	script.Parent.TurretSystem.Rotation.Internal.TurretRotationController,
+	script.Parent.TurretSystem.Hud.Internal.TurretGuiController,
+	script.Parent.TurretSystem.View.Internal.TurretFirstPersonController,
+	script.Parent.TurretSystem.View.Internal.TurretSeatController,
+	script.Parent.VehicleSystem.Admin.Internal.VehicleAdminController,
+	script.Parent.VehicleSystem.Driving.Internal.VehicleController,
+	script.Parent.VehicleSystem.Hud.Internal.VehicleGuiController,
+	script.Parent.VehicleSystem.Spawner.Internal.SpawnerGuiController,
+}
+
+return components

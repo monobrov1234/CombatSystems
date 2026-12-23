@@ -1,0 +1,14 @@
+project = "CombatSystems.project.json"
+registries = [
+	"ReplicatedStorage/CombatSystemsShared",
+	"ServerScriptService/CombatSystemsServer",
+	"StarterPlayer/StarterPlayerScripts/CombatSystemsClient",
+]
+
+[dynamic]
+"ReplicatedStorage/CombatSystemsShared/ApplicationService.lua" = ["source", "manifest"]
+"ReplicatedStorage/CombatSystemsShared/GunSystem/Internal/GunConfigService.lua" = ["config"]
+"ReplicatedStorage/CombatSystemsShared/MunitionSystem/Internal/MunitionConfigService.lua" = ["config"]
+"ReplicatedStorage/CombatSystemsShared/TurretSystem/Internal/TurretConfigService.lua" = ["config", "coaxConfig"]
+"ReplicatedStorage/CombatSystemsShared/VehicleSystem/Internal/VehicleConfigService.lua" = ["child", "descendant"]
+"ReplicatedStorage/CombatSystemsShared/VehicleSystem/Internal/VehicleSpawnerConfigService.lua" = ["configModule"]

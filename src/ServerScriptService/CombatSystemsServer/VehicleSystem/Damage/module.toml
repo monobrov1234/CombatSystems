@@ -1,0 +1,10 @@
+name = "server.vehicle.damage"
+allowedDependencies = [
+	"server.munition.destructible :: events",
+	"server.munition.platform",
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.platform",
+	"shared.platform :: util",
+	"shared.vehicle",
+]

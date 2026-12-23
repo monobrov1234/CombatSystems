@@ -1,0 +1,8 @@
+name = "shared.munition.damage"
+allowedDependencies = [
+	"shared.munition",
+	"shared.munition :: types",
+	"shared.munition.destructible",
+	"shared.platform",
+	"shared.vehicle",
+]

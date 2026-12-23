@@ -1,0 +1,9 @@
+name = "client.munition.hitmark"
+allowedDependencies = [
+	"client.munition.platform",
+	"client.munition.platform :: events",
+	"client.platform",
+	"shared.munition :: types",
+	"shared.munition.damage",
+	"shared.platform",
+]

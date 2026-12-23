@@ -1,0 +1,6 @@
+name = "server.gun.reload"
+allowedDependencies = [
+	"server.gun.platform",
+	"shared.gun",
+	"shared.platform",
+]

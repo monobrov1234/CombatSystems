@@ -1,0 +1,7 @@
+name = "client.gun.zoom"
+allowedDependencies = [
+	"client.gun.platform",
+	"client.gun.platform :: events",
+	"shared.gun",
+	"shared.platform",
+]

@@ -5,7 +5,9 @@
 local assets = game:GetService("ReplicatedStorage").CombatSystemsShared.VehicleSystem.Assets.Configs._Default
 
 return {
-	-- Internal config identifier. Automatically set by the system. Do not change.
+	-- Vehicle overrides select "Normal" or "Tracked" to inherit the corresponding type defaults.
+	-- MovementConfigNormal.WheelTurnAngle is the maximum steering angle in degrees.
+	-- MovementConfigTracked.TurnRate divides the maximum wheel speed when steering. Use a positive number.
 	ConfigType = "" :: string,
 
 	-- Maximum health of the vehicle
@@ -90,15 +92,22 @@ return {
 	},
 
 	SuspensionConfig = {
-		-- Natural resting length of the suspension spring (studs)
-		FreeLength = 1.5,
-		-- How much the suspension can extend below FreeLength
-		LowerLimit = 1,
-		-- Suspension stiffness multiplier (Stiffness formula = (Mass / WheelCount) * StiffnessMultiplier)
-		StiffnessMultiplier = 25,
-		-- Damping as a percentage of the stiffness value
-		DampingPercent = 5,
-		-- Max spring force
-		MaxForce = math.huge
+		-- Distance between the chassis mount and wheel center at rest, in studs.
+		RideHeight = 1,
+		-- Static compression under the chassis weight. Larger values give softer springs.
+		StaticSag = 0.5,
+		-- Upward travel from rest, in studs. Must be less than RideHeight.
+		CompressionTravel = 0.8,
+		-- Downward travel from rest, in studs.
+		ExtensionTravel = 0.5,
+		-- Fraction of critical damping for the supported mass.
+		DampingRatio = 0.8,
+		-- Maximum force per spring. Must cover the static load on that wheel.
+		MaxForce = math.huge,
+		-- Center moves the ballast above the wheel centroid. Preload keeps it at the chassis
+		-- origin and adjusts each spring. Off keeps the original center and equal springs.
+		BalanceMode = "Center" :: "Center" | "Preload" | "Off",
+		-- Align the bottoms of the wheels at rest, accounting for different radii.
+		NormalizeMounts = true,
 	},
 }
