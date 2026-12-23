@@ -22,37 +22,42 @@ The nearest `module.toml` owns each file. Nested modules declare their own depen
 
 ## Lifecycle
 
-Client and server run independently. All hooks are optional. Dependencies initialize before consumers, and every component finishes initialization before any component starts.
+The application runs once per server and once per client. All hooks are optional and take no arguments. Dependencies initialize before consumers. Every component finishes initialization before any component starts.
 
 | Hook | Purpose |
 | --- | --- |
-| `module.init(scope)` | Initialize state and register listeners. |
-| `module.start(scope)` | Begin work that depends on initialized components. Receives the same scope as `init`. |
-| `module.destroy()` | Clear component state before its scope closes. |
+| `module.init()` | Initialize state, register handlers and connect permanent subscriptions directly. |
+| `module.start()` | Begin work after all listeners are ready. |
+| `module.destroy()` | Finalize work that must complete when the application closes. |
 
-`ApplicationService.shutdown()` stops components in reverse initialization order. Repeated calls are safe. If initialization or startup fails, the application cleans up every component whose initialization began.
+`ApplicationService.run()` rejects duplicate components before initialization. A failed hook stops startup and invokes the available `destroy()` hooks for components reached during initialization. Permanent subscriptions stay connected for the session.
 
-## Scope
+`ApplicationService.shutdown()` calls the declared `destroy()` hooks once in reverse initialization order. A second `run()` is rejected even after shutdown or a failed startup.
+
+## ConnectionCleaner
+
+Use a cleaner for subscriptions tied to a player, character, equipped tool or other temporary activity.
 
 | Method | Behavior |
 | --- | --- |
-| `scope.listen(event, handler, priority?)` | Subscribe until the scope closes. Accepts a Roblox signal, a project signal, or an adapter. |
-| `scope.add(resource)` | Register a connection, thread, or cleanup function. A closed scope releases it immediately. |
-| `scope.child(owner?)` | Return a child scope that closes with its parent or when the optional owner is destroyed. The owner survives scope cleanup. |
-| `scope.own(instance)` | Return a child scope that destroys the instance on cleanup. Destroying the instance also closes the child scope. |
-| `scope.spawn(callback)` | Start a task immediately. Closing the scope cancels suspended work. |
-| `scope.delay(seconds, callback)` | Schedule a single call. Closing the scope cancels the pending task. |
-| `scope.every(seconds, callback)` | Repeat at a positive interval, starting after the first interval. |
-| `scope.destroy()` | Release resources in reverse registration order. Repeated calls are safe. |
+| `ConnectionCleaner.new()` | Create a local cleaner for a shorter activity such as equipping a tool. |
+| `cleaner:add(connection)` | Track and return an event connection from Roblox, a project signal or FastCast. |
+| `cleaner:disconnect(connection)` | Disconnect one tracked subscription. |
+| `cleaner:disconnectAll()` | Disconnect subscriptions in registration order. The cleaner can be reused. |
+| `cleaner:destroy()` | Close the cleaner permanently. Later additions are disconnected immediately. |
 
-Project signals run higher priorities first. Returning `true` stops further delivery of that event. An adapter accepts a handler and returns a cleanup function.
+Only event connections belong in the cleaner. Cancel pending tasks and release state on dismount, unequip or character removal. Disconnecting an event does not stop a handler that already started.
 
 ## Player and character observers
 
-Observers cover existing and future players or characters. Player scopes close when the player leaves. Character scopes close on removal or replacement. Closing the subscribing scope closes all its child scopes.
+Use `onSpawn` to refresh character references while keeping subscriptions across respawns. The `observe` methods supply a cleaner for each player or character. Player connections close on departure, character connections on removal or replacement.
 
 | Runtime | Method | Callback arguments |
 | --- | --- | --- |
-| Client | `CharacterFacade.observe(scope, callback)` | `character, characterScope` |
-| Server | `PlayerFacade.observePlayers(scope, callback)` | `player, playerScope` |
-| Server | `PlayerFacade.observeCharacters(scope, callback)` | `player, character, characterScope` |
+| Client | `CharacterFacade.onSpawn(added, ready?)` | Call `added(character)` for the current character and every new spawn. Call `ready()` once after the first call to `added` finishes. |
+| Client | `CharacterFacade.observe(added, removed?)` | `added(character, characterCleaner)` and `removed()` |
+| Client | `CharacterFacade.unobserve(added)` | Stop the observer and release its current character. |
+| Server | `PlayerFacade.observePlayers(callback)` | `player, playerCleaner` |
+| Server | `PlayerFacade.observeCharacters(callback)` | `player, character, characterCleaner` |
+
+Server callbacks may return a function to release per-player or per-character state.

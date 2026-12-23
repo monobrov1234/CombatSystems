@@ -8,7 +8,6 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local GunSystemConfig = require(CombatSystemsShared.GunSystem.GunSystemConfig)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -17,15 +16,8 @@ local RigUtil = require(ServerScriptService.CombatSystemsServer.Platform.RigUtil
 -- FINALS
 local log = Logger.new("GunRigService")
 
--- STATE
-local lifetime: ApplicationService.Scope
-
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-end
-
-function module.start(scope: ApplicationService.Scope)
+function module.start()
 	funcs.startupRigGuns()
 end
 
@@ -40,8 +32,8 @@ function module.rigGun(instance: Instance)
 	local gunInfo: GunFacade.GunInfo = GunFacade.parseGunInfo(instance)
 
 	local soundConfig = gunInfo.Config.DecorConfig.SoundsConfig
-	RigUtil.attachSound(lifetime, "Fire", soundConfig.FireSound, gunInfo.FiringPoint)
-	RigUtil.attachSound(lifetime, "Reload", soundConfig.ReloadSound, gunInfo.AnimPart)
+	RigUtil.attachSound("Fire", soundConfig.FireSound, gunInfo.FiringPoint)
+	RigUtil.attachSound("Reload", soundConfig.ReloadSound, gunInfo.AnimPart)
 end
 
 -- INTERNAL FUNCTIONS

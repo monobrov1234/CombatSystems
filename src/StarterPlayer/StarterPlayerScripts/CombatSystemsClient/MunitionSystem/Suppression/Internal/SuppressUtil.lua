@@ -6,8 +6,8 @@ local funcs = {}
 -- IMPORTS
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local CameraShakeInstance = require(CombatSystemsShared.Libs.CameraShaker.CameraShakeInstance)
 local CameraShaker = require(CombatSystemsShared.Libs.CameraShaker)
@@ -18,7 +18,6 @@ local player = Players.LocalPlayer :: Player
 -- TYPES
 type Shaker = {
 	Start: (Shaker) -> (),
-	Stop: (Shaker) -> (),
 	Shake: (Shaker, unknown) -> (),
 }
 
@@ -39,12 +38,13 @@ end) :: unknown) :: Shaker
 
 -- STATE
 local suppressionHud: typeof(game:GetService("StarterGui").CombatSystemsGui.MunitionSystemGui.SuppressionOverlay)
-local lifetime: ApplicationService.Scope
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		camShake:Start()
+	end)
 end
 
 function module.drawTense(distance: number, maxDistance: number, tenseStay: number, transparencyMultiplier: number, timeMultiplier: number)
@@ -54,10 +54,10 @@ function module.drawTense(distance: number, maxDistance: number, tenseStay: numb
 	local vign: ImageLabel = suppressionHud.Tense.TenseImage:Clone()
 	vign.Parent = suppressionHud.Tense
 	vign.ImageTransparency = (1 - linear / 1.5) * transparencyMultiplier
-	local effect = lifetime.own(vign)
-	effect.delay(tenseStay, function()
-		local tw = funcs.tween(vign, { ImageTransparency = 1 }, interpolation * timeMultiplier, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
-		effect.listen(tw.Completed, function()
+	task.delay(tenseStay, function()
+		local info = TweenInfo.new(interpolation * timeMultiplier, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
+		local tw = TweenService:Create(vign, info, { ImageTransparency = 1 })
+		tw.Completed:Connect(function()
 			vign:Destroy()
 		end)
 		tw:Play()
@@ -80,23 +80,9 @@ function module.shakeCamera(distance: number, maxDistance: number, shakeConfig: 
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	lifetime = scope
-
-	local playerGui = player:WaitForChild("PlayerGui")
+function funcs.handleCharacterAdded(_character: Model)
+	local playerGui = player.PlayerGui
 	suppressionHud = playerGui:WaitForChild("CombatSystemsGui"):WaitForChild("MunitionSystemGui"):WaitForChild("SuppressionOverlay") :: typeof(suppressionHud)
-	camShake:Start()
-	scope.add(function() camShake:Stop() end)
-end
-
-function funcs.tween(
-	object: Instance,
-	propertyTable: { [string]: any },
-	tweenTime: number,
-	easingStyle: Enum.EasingStyle,
-	easingDirection: Enum.EasingDirection
-)
-	return game:GetService("TweenService"):Create(object, TweenInfo.new(tweenTime, easingStyle, easingDirection, 0, false, 0), propertyTable)
 end
 
 return module

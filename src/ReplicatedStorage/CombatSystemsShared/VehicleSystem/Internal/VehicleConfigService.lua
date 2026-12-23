@@ -30,10 +30,6 @@ function module.init()
 	funcs.getConfigs()
 end
 
-function module.destroy()
-	cache = nil
-end
-
 function module.getConfig(vehicle: Model): DefaultType?
 	return funcs.getConfigs()[vehicle.Name]
 end

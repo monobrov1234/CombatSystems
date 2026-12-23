@@ -25,10 +25,6 @@ function module.init()
 	funcs.getConfigs()
 end
 
-function module.destroy()
-	cache = nil
-end
-
 function module.getConfig(munitionName: string): DefaultType
 	return funcs.getConfigs()[munitionName]
 end

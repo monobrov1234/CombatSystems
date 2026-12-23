@@ -6,16 +6,15 @@ local funcs = {}
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local TurretServerFacade = require(ServerScriptService.CombatSystemsServer.TurretSystem.Platform.TurretServerFacade)
 
 -- ROBLOX OBJECTS
 local replicationRemote = ReplicatedStorage.CombatSystemsShared.TurretSystem.Events.Core.ReplicateState
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(replicationRemote.OnServerEvent, funcs.handleReplicateTurretState)
+	replicationRemote.OnServerEvent:Connect(funcs.handleReplicateTurretState)
 end
 
 -- INTERNAL FUNCTIONS

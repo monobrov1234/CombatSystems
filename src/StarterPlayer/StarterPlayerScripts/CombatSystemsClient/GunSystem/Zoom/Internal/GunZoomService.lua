@@ -9,7 +9,6 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
 local GunClientFacade = require(GunSystem.Platform.GunClientFacade)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
@@ -22,15 +21,11 @@ local zoomed = false
 local zoomTween: Tween?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped)
-end
-
-function module.destroy()
-	if gunInfo then funcs.handleGunUnequipped() end
+	UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+	BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped)
+	BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
 end
 
 function module.isZoomed()
@@ -45,7 +40,7 @@ end
 
 function funcs.handleGunUnequipped()
 	funcs.cancelZoomTween()
-	if baseFOV then workspace.CurrentCamera.FieldOfView = baseFOV end
+	workspace.CurrentCamera.FieldOfView = baseFOV :: number
 	zoomed = false
 	gunInfo = nil
 end

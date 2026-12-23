@@ -8,7 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local PlayerFacade = require(ServerScriptService.CombatSystemsServer.Platform.PlayerFacade)
 local PlayerTeamCheckUtil = require(CombatSystemsShared.Utils.PlayerTeamCheckUtil)
@@ -23,16 +23,14 @@ local setOwnershipRemote = CombatSystemsShared.VehicleSystem.Events.ClientToServ
 local log: Logger.SelfObject = Logger.new("VehicleSeatService")
 
 -- STATE
-local lifetime: ApplicationService.Scope
+local owners = {} :: { [Humanoid]: boolean }
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(VehicleRigEvents.DriverPromptTriggered, funcs.handleDriverPromptTriggered)
-	scope.listen(VehicleRigEvents.PassengerPromptTriggered, funcs.handlePassengerPromptTriggered)
-	scope.listen(setOwnershipRemote.OnServerEvent, funcs.handleSetOwnership)
+	VehicleRigEvents.DriverPromptTriggered:connect(funcs.handleDriverPromptTriggered)
+	VehicleRigEvents.PassengerPromptTriggered:connect(funcs.handlePassengerPromptTriggered)
+	setOwnershipRemote.OnServerEvent:Connect(funcs.handleSetOwnership)
 end
 
 -- INTERNAL FUNCTIONS
@@ -43,6 +41,7 @@ function funcs.handleDriverPromptTriggered(player: Player, vehicleInfo: VehicleF
 		if seatConfig.DriverTeamWhitelist and not PlayerTeamCheckUtil.isInAnyWhitelistedTeam(player, seatConfig.DriverTeamWhitelist) then return end
 	end
 
+	if not prompt.Parent then return end
 	funcs.handlePromptGeneric(player, vehicleInfo, prompt, vehicleInfo.DriverSeat)
 end
 
@@ -53,6 +52,7 @@ function funcs.handlePassengerPromptTriggered(player: Player, vehicleInfo: Vehic
 		if seatConfig.PassengerTeamWhitelist and not PlayerTeamCheckUtil.isInAnyWhitelistedTeam(player, seatConfig.PassengerTeamWhitelist) then return end
 	end
 
+	if not prompt.Parent then return end
 	funcs.handlePromptGeneric(player, vehicleInfo, prompt, seat)
 end
 
@@ -64,60 +64,62 @@ function funcs.handlePromptGeneric(player: Player, vehicleInfo: VehicleFacade.Ve
 	prompt.Enabled = false
 	local humanoid = character:FindFirstChild("Humanoid") :: Humanoid
 
-	local cleaner = lifetime.child(prompt)
-	local cleaned = false
+	local seatCleaner = ConnectionCleaner.new()
+
+	local function releaseSeat()
+		seatCleaner:destroy()
+		if prompt.Parent then prompt.Enabled = true end
+		if seat == vehicleInfo.DriverSeat then funcs.stopEngineSounds(vehicleInfo) end
+	end
+	seatCleaner:add(prompt.Destroying:Connect(releaseSeat))
 
 	local function resetPrompt()
-		if cleaned then return end
-		cleaned = true
-		prompt.Enabled = true
-		cleaner.destroy()
+		releaseSeat()
 		funcs.handleDismount(player, vehicleInfo, seat)
 	end
 
-	cleaner.listen(humanoid.Seated, function(active: boolean)
+	seatCleaner:add(humanoid.Seated:Connect(function(active: boolean)
 		if not active then resetPrompt() end
-	end)
-	cleaner.listen(player.CharacterRemoving, function()
+	end))
+	seatCleaner:add(player.CharacterRemoving:Connect(function()
 		resetPrompt()
-	end)
-	cleaner.listen(Players.PlayerRemoving, function(playerRemoving: Player)
+	end))
+	seatCleaner:add(Players.PlayerRemoving:Connect(function(playerRemoving: Player)
 		if playerRemoving == player then resetPrompt() end
-	end)
+	end))
 
-	funcs.handlePlayerSeated(player, vehicleInfo, seat)
+	funcs.handlePlayerSeated(seatCleaner, vehicleInfo, seat)
 end
 
-function funcs.handlePlayerSeated(player: Player, vehicleInfo: VehicleFacade.VehicleInfo, seat: Seat | VehicleSeat)
+function funcs.handlePlayerSeated(seatCleaner: ConnectionCleaner.SelfObject, vehicleInfo: VehicleFacade.VehicleInfo, seat: Seat | VehicleSeat)
 	if seat ~= vehicleInfo.DriverSeat then return end
 	funcs.playSound("Enter", seat)
 
 	local engineIdle = (vehicleInfo.EnginePart :: BasePart):FindFirstChild("EngineIdle") :: Sound?
-	if engineIdle then engineIdle:Play() end
+	if engineIdle then
+		engineIdle:Play()
+	end
 
 	local engineMove = (vehicleInfo.EnginePart :: BasePart):FindFirstChild("EngineMove") :: Sound?
 	if not engineMove then return end
 
 	local seatAsVehicleSeat = seat :: VehicleSeat
-	local occupant = seatAsVehicleSeat.Occupant
-	assert(occupant)
-
-	local seatScope = lifetime.child(seatAsVehicleSeat)
-	seatScope.listen(seatAsVehicleSeat.Changed, function(property: string)
-		if seatAsVehicleSeat.Occupant ~= occupant then
-			engineMove:Stop()
-			seatScope.destroy()
-			return
-		end
-
-		if property ~= "Throttle" then return end
-
+	seatCleaner:add(seatAsVehicleSeat:GetPropertyChangedSignal("Throttle"):Connect(function()
 		if seatAsVehicleSeat.Throttle ~= 0 then
 			engineMove:Play()
 		else
 			engineMove:Stop()
 		end
-	end)
+	end))
+end
+
+function funcs.stopEngineSounds(info: VehicleFacade.VehicleInfo)
+	local engine = info.EnginePart
+	if not engine then return end
+	for _, name in { "EngineIdle", "EngineMove" } do
+		local sound = engine:FindFirstChild(name)
+		if sound and sound:IsA("Sound") then sound:Stop() end
+	end
 end
 
 function funcs.handleDismount(player: Player, vehicleInfo: VehicleFacade.VehicleInfo, seat: Seat | VehicleSeat)
@@ -138,12 +140,6 @@ function funcs.handleDismount(player: Player, vehicleInfo: VehicleFacade.Vehicle
 
 	if seat ~= vehicleInfo.DriverSeat then return end
 	funcs.playSound("Dismount", seat)
-
-	local enginePart: BasePart? = vehicleInfo.EnginePart
-	if enginePart then
-		local engineIdle = enginePart:FindFirstChild("EngineIdle") :: Sound?
-		if engineIdle then engineIdle:Stop() end
-	end
 end
 
 function funcs.handleSetOwnership(player: Player)
@@ -162,19 +158,24 @@ function funcs.handleSetOwnership(player: Player)
 	assert(primaryPart)
 	VehicleFacade.parseVehicleInfo(vehicleModel)
 
+	if owners[humanoid] then return end
 	primaryPart:SetNetworkOwner(player)
 	log:debug("Successfully set player as a network owner for vehicle {}", vehicleModel.Name)
 
-	local seatScope = lifetime.child(humanoid)
-	seatScope.listen(humanoid.Seated, function(active: boolean, seatPart: BasePart)
-		if active then return end
-		seatScope.destroy()
-
+	local ownerCleaner = ConnectionCleaner.new()
+	local function releaseOwner()
+		ownerCleaner:destroy()
+		owners[humanoid] = nil
 		if vehicleModel.Parent and primaryPart.Parent then
 			primaryPart:SetNetworkOwnershipAuto()
 			log:debug("Successfully set auto network owner for vehicle {}", vehicleModel.Name)
 		end
-	end)
+	end
+	owners[humanoid] = true
+	ownerCleaner:add(humanoid.Destroying:Connect(releaseOwner))
+	ownerCleaner:add(humanoid.Seated:Connect(function(active)
+		if not active then releaseOwner() end
+	end))
 end
 
 function funcs.trySitPlayer(player: Player, seat: BasePart): boolean

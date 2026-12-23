@@ -17,7 +17,6 @@ export type GunInfo = GunUtil.GunInfo
 -- PUBLIC API
 module.getConfig = GunConfigService.getConfig
 module.validateGun = GunUtil.validateGun
-module.attachToolMotor = GunUtil.attachToolMotor
 module.parseGunInfo = GunUtil.parseGunInfo
 
 return module

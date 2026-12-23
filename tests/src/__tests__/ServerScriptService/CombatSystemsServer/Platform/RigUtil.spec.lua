@@ -1,7 +1,6 @@
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ComponentScope = require(ReplicatedStorage.CombatSystemsShared.Internal.ComponentScope)
 local RigUtil = require(ServerScriptService.CombatSystemsServer.Platform.RigUtil)
 local JestGlobals = require(ReplicatedStorage.Packages.JestGlobals)
 
@@ -12,23 +11,38 @@ local expect = JestGlobals.expect
 
 -- TESTS
 describe("RigUtil", function()
-	it("owns only the sounds it attaches and does not duplicate them", function()
+	it("attaches sounds to their parent without replacing or duplicating them", function()
 		local part = Instance.new("Part")
 		local template = Instance.new("Sound")
 		local original = Instance.new("Sound")
 		original.Name = "Original"
 		original.Parent = part
-		local scope = ComponentScope.new()
 
-		RigUtil.attachSound(scope, "Original", template, part)
-		RigUtil.attachSound(scope, "Fire", template, part)
-		RigUtil.attachSound(scope, "Fire", template, part)
+		RigUtil.attachSound("Original", template, part)
+		RigUtil.attachSound("Fire", template, part)
+		RigUtil.attachSound("Fire", template, part)
 		expect(#part:GetChildren()).toBe(2)
-		expect(part:FindFirstChild("Fire") ~= nil).toBe(true)
-		scope.destroy()
-		expect(#part:GetChildren()).toBe(1)
+		local attached = part:FindFirstChild("Fire")
+		expect(attached.Parent).toBe(part)
 		expect(original.Parent).toBe(part)
 		part:Destroy()
+		expect(attached.Parent).toBeNil()
+		template:Destroy()
+	end)
+
+	it("replaces only the matching rig prompt on repeated setup", function()
+		local seat = Instance.new("Seat")
+		local template = Instance.new("ProximityPrompt")
+		local other = template:Clone()
+		other.Parent = seat
+		local original = RigUtil.createPrompt(seat, template, "Sit")
+		original.Parent = seat
+		local replacement = RigUtil.createPrompt(seat, template, "Sit")
+		replacement.Parent = seat
+		expect(original.Parent).toBeNil()
+		expect(other.Parent).toBe(seat)
+		expect(#seat:GetChildren()).toBe(2)
+		seat:Destroy()
 		template:Destroy()
 	end)
 

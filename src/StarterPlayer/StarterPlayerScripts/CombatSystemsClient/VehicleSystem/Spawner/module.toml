@@ -1,2 +1,2 @@
 name = "client.vehicle.spawner"
-allowedDependencies = ["shared.platform", "shared.vehicle"]
+allowedDependencies = ["shared.platform", "shared.platform :: util", "shared.vehicle"]

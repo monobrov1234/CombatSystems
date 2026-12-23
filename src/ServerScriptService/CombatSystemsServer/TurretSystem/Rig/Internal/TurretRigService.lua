@@ -7,7 +7,6 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local RigUtil = require(ServerScriptService.CombatSystemsServer.Platform.RigUtil)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
 local TurretSystemConfig = require(CombatSystemsShared.TurretSystem.TurretSystemConfig)
@@ -16,15 +15,8 @@ local VehicleSystemConfig = require(CombatSystemsShared.VehicleSystem.VehicleSys
 -- IMPORTS INTERNAL
 local TurretRigEvents = require(script.Parent.Parent.Events.TurretRigEvents)
 
--- STATE
-local lifetime: ApplicationService.Scope
-
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-end
-
-function module.start(scope: ApplicationService.Scope)
+function module.start()
 	for _, folder: Instance in ipairs(CollectionService:GetTagged(TurretSystemConfig.StationaryFolderTag)) do
 		module.rigTurrets(folder)
 		module.promptTurrets(folder)
@@ -43,14 +35,14 @@ function module.promptTurret(turretModel: Model)
 	if not seat then return end
 
 	local turretInfo = TurretFacade.parseTurretInfo(turretModel)
-	local prompt: ProximityPrompt = VehicleSystemConfig.BasePrompt:Clone()
+	local prompt = RigUtil.createPrompt(seat, VehicleSystemConfig.BasePrompt, "Use")
 	prompt.ObjectText = turretModel.Name
-	prompt.ActionText = "Use"
 	prompt.HoldDuration = turretInfo.TurretConfig.SeatConfig.PromptHoldDuration
 	prompt.MaxActivationDistance = turretInfo.TurretConfig.SeatConfig.PromptDistance
 	prompt.RequiresLineOfSight = false
-	local promptScope = lifetime.own(prompt)
-	promptScope.listen(prompt.Triggered, function(player: Player)
+
+	-- SUBSCRIPTIONS
+	prompt.Triggered:Connect(function(player: Player)
 		TurretRigEvents.SeatPromptTriggered:fire(player, turretInfo, prompt)
 	end)
 	prompt.Parent = seat
@@ -117,17 +109,17 @@ function module.rigTurret(turret: Model)
 	local soundConfig = turretConfig.DecorConfig.SoundsConfig
 	local coaxSoundConfig = turretConfig.GunConfig.CoaxConfig.DecorConfig.SoundsConfig
 
-	RigUtil.attachSound(lifetime, "Fire", soundConfig.FireSound, firingPoint)
-	if firingPointCoax then RigUtil.attachSound(lifetime, "FireCoax", coaxSoundConfig.FireSound, firingPointCoax) end
+	RigUtil.attachSound("Fire", soundConfig.FireSound, firingPoint)
+	if firingPointCoax then RigUtil.attachSound("FireCoax", coaxSoundConfig.FireSound, firingPointCoax) end
 
-	RigUtil.attachSound(lifetime, "Reload", soundConfig.ReloadSound, gunRoot)
-	RigUtil.attachSound(lifetime, "ReloadCoax", coaxSoundConfig.ReloadSound, gunRoot)
-	RigUtil.attachSound(lifetime, "Switch", soundConfig.SwitchSound, gunRoot)
+	RigUtil.attachSound("Reload", soundConfig.ReloadSound, gunRoot)
+	RigUtil.attachSound("ReloadCoax", coaxSoundConfig.ReloadSound, gunRoot)
+	RigUtil.attachSound("Switch", soundConfig.SwitchSound, gunRoot)
 
-	RigUtil.attachSound(lifetime, "CoaxSelect", soundConfig.CoaxSelectSound, yawBase)
-	RigUtil.attachSound(lifetime, "TraverseStart", soundConfig.TraverseStartSound, yawBase)
-	RigUtil.attachSound(lifetime, "Traverse", soundConfig.TraverseSound, yawBase)
-	RigUtil.attachSound(lifetime, "TraverseEnd", soundConfig.TraverseEndSound, yawBase)
+	RigUtil.attachSound("CoaxSelect", soundConfig.CoaxSelectSound, yawBase)
+	RigUtil.attachSound("TraverseStart", soundConfig.TraverseStartSound, yawBase)
+	RigUtil.attachSound("Traverse", soundConfig.TraverseSound, yawBase)
+	RigUtil.attachSound("TraverseEnd", soundConfig.TraverseEndSound, yawBase)
 
 	local yawMotor = turretViewFolder:FindFirstChild("YawMotor") or Instance.new("Motor6D")
 	assert(yawMotor:IsA("Motor6D"), "Expected YawMotor to be a Motor6D")

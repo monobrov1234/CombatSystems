@@ -7,7 +7,6 @@ local funcs = {}
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
 
@@ -24,23 +23,15 @@ export type PlayerTurretInfo = {
 local log: Logger.SelfObject = Logger.new("TurretStateService")
 
 -- STATE
-local lifetime: ApplicationService.Scope
 local turretStateTable = {} :: { [Model]: TurretFacade.TurretStateInfo }
 local playerTurrets = {} :: { [Player]: PlayerTurretInfo? }
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(Players.PlayerRemoving, function(player: Player)
+	Players.PlayerRemoving:Connect(function(player: Player)
 		playerTurrets[player] = nil
 	end)
-end
-
-function module.destroy()
-	table.clear(playerTurrets)
-	table.clear(turretStateTable)
 end
 
 function module.setPlayerTurretView(player: Player, turretInfo: TurretFacade.TurretInfo?, raycastBlacklist: { Instance }?)
@@ -80,8 +71,7 @@ end
 -- INTERNAL FUNCTIONS
 function funcs.setupStateFor(turretInfo: TurretFacade.TurretInfo): TurretFacade.TurretStateInfo
 	local turretModel: Model = turretInfo.TurretModel
-	local entry: TurretFacade.TurretStateInfo? = turretStateTable[turretModel]
-	assert(entry == nil)
+	assert(turretStateTable[turretModel] == nil)
 
 	local gunConfig = turretInfo.TurretConfig.GunConfig
 	local clipSizeStorage = {} :: { [string]: number }
@@ -91,7 +81,7 @@ function funcs.setupStateFor(turretInfo: TurretFacade.TurretInfo): TurretFacade.
 		munitionStorage[data.name] = data.stored
 	end
 
-	entry = {
+	local entry: TurretFacade.TurretStateInfo = {
 		SelectedMunition = gunConfig.AmmoTypes[1].name,
 		ClipSizeStorage = clipSizeStorage,
 		MunitionStorage = munitionStorage,
@@ -99,13 +89,15 @@ function funcs.setupStateFor(turretInfo: TurretFacade.TurretInfo): TurretFacade.
 		CoaxClipSize = gunConfig.CoaxConfig.ClipSize,
 		CoaxAmmoSize = gunConfig.CoaxConfig.AmmoSize,
 	}
-	turretStateTable[turretModel] = entry :: TurretFacade.TurretStateInfo
+	turretStateTable[turretModel] = entry
 
-	lifetime.child(turretModel).add(function()
+	-- SUBSCRIPTIONS
+	turretModel.Destroying:Once(function()
+		log:debug("Turret {} destroyed, removing its state", turretModel.Name)
 		turretStateTable[turretModel] = nil
 	end)
 
-	return entry :: TurretFacade.TurretStateInfo
+	return entry
 end
 
 return module

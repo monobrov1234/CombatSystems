@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -34,9 +33,10 @@ local distanceBarClone: GuiObject?
 
 -- FINALS
 local _log: Logger.SelfObject = Logger.new("TurretGuiController")
-local cleaner = ConnectionCleaner.new()
+local viewCleaner = ConnectionCleaner.new()
 
 -- STATE
+local hideTasks: { thread } = {}
 local turretHudGui: typeof(game:GetService("StarterGui").CombatSystemsGui.TurretSystemGui.TurretHud)
 local cursorHudGui: typeof(game:GetService("StarterGui").CombatSystemsGui.TurretSystemGui.TurretCursorHud)
 local reloadBarYOffset = 40
@@ -44,28 +44,26 @@ local turretInfo: TurretFacade.TurretInfo?
 local turretState: TurretFacade.TurretStateInfo?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet)
+		TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared)
+		TurretViewEvents.TurretStateChanged:connect(funcs.handleTurretStateChanged)
+		TurretFireEvents.TurretFired:connect(funcs.handleTurretFire)
+		TurretReloadEvents.ReloadStarted:connect(funcs.handleReloadStarted)
+		TurretDropIndicatorEvents.DropCalculationRequested:connect(funcs.handleDropCalculationRequested)
+		TurretDropIndicatorEvents.DropIndicatorRequested:connect(funcs.handleDropIndicatorRequested)
+		TurretDropIndicatorEvents.DropIndicatorHideRequested:connect(funcs.handleDropIndicatorHideRequested)
+	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	local playerGui = player:WaitForChild("PlayerGui")
+function funcs.handleCharacterAdded(_character: Model)
+	local playerGui = player.PlayerGui
 	local turretSystemGui = playerGui:WaitForChild("CombatSystemsGui"):WaitForChild("TurretSystemGui")
 	turretHudGui = turretSystemGui:WaitForChild("TurretHud") :: typeof(turretHudGui)
 	cursorHudGui = turretSystemGui:WaitForChild("TurretCursorHud") :: typeof(cursorHudGui)
-	scope.add(function() cleaner:disconnectAll() end)
-
-	-- SUBSCRIPTIONS
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared)
-	scope.listen(TurretViewEvents.TurretStateChanged, funcs.handleTurretStateChanged)
-	scope.listen(TurretFireEvents.TurretFired, funcs.handleTurretFire)
-	scope.listen(TurretReloadEvents.ReloadStarted, funcs.handleReloadStarted)
-	scope.listen(TurretDropIndicatorEvents.DropCalculationRequested, funcs.handleDropCalculationRequested)
-	scope.listen(TurretDropIndicatorEvents.DropIndicatorRequested, funcs.handleDropIndicatorRequested)
-	scope.listen(TurretDropIndicatorEvents.DropIndicatorHideRequested, funcs.handleDropIndicatorHideRequested)
 end
 
 function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo)
@@ -77,8 +75,8 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo)
 	cursorHudGui.DistanceBar.Visible = false
 	cursorHudGui.Enabled = true
 
-	cleaner:add(RunService.Heartbeat:Connect(funcs.handleUpdateCursor))
-	cleaner:add(RunService.Heartbeat:Connect(funcs.handleUpdateCursorHud))
+	viewCleaner:add(RunService.Heartbeat:Connect(funcs.handleUpdateCursor))
+	viewCleaner:add(RunService.Heartbeat:Connect(funcs.handleUpdateCursorHud))
 
 	if turretState then
 		funcs.rebuildHotbar()
@@ -86,7 +84,11 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo)
 end
 
 function funcs.handleTurretViewCleared()
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
+	for _, hideTask in hideTasks do
+		if hideTask ~= coroutine.running() then task.cancel(hideTask) end
+	end
+	table.clear(hideTasks)
 
 	funcs.hideDropIndicator()
 	turretHudGui.Enabled = false
@@ -254,7 +256,7 @@ function funcs.startReload(duration: number)
 
 	local startTime = os.clock()
 	local connection: RBXScriptConnection
-	connection = cleaner:add(RunService.PreSimulation:Connect(function()
+	connection = viewCleaner:add(RunService.PreSimulation:Connect(function()
 		local progress = math.clamp((os.clock() - startTime) / duration, 0, 1)
 		if progress < 1 then
 			barClone.Position = UDim2.new(0, mouse.X + inset.X, 0, mouse.Y + inset.Y + reloadBarYOffset)
@@ -264,7 +266,7 @@ function funcs.startReload(duration: number)
 		else
 			barClone:Destroy()
 			if reloadBarClone == barClone then reloadBarClone = nil end
-			cleaner:disconnect(connection)
+			viewCleaner:disconnect(connection)
 		end
 	end)) :: RBXScriptConnection
 end
@@ -343,13 +345,13 @@ function funcs.calculateDrop(calcDuration: number, stayDuration: number, munitio
 
 	local startTime = os.clock()
 	local connection: RBXScriptConnection
-	connection = cleaner:add(RunService.PreRender:Connect(function()
+	connection = viewCleaner:add(RunService.PreRender:Connect(function()
 		if not turretInfo then
 			barClone:Destroy()
 			if distanceBarClone == barClone then
 				distanceBarClone = nil
 			end
-			cleaner:disconnect(connection)
+			viewCleaner:disconnect(connection)
 			return
 		end
 
@@ -362,8 +364,8 @@ function funcs.calculateDrop(calcDuration: number, stayDuration: number, munitio
 			barClone:Destroy()
 			if distanceBarClone == barClone then distanceBarClone = nil end
 			funcs.updateDropIndicator(munitionName)
-			cleaner:add(task.delay(stayDuration, funcs.hideDropIndicator))
-			cleaner:disconnect(connection)
+			table.insert(hideTasks, task.delay(stayDuration, funcs.hideDropIndicator))
+			viewCleaner:disconnect(connection)
 		end
 	end)) :: RBXScriptConnection
 end

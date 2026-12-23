@@ -8,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
 local MunitionEvents = require(MunitionSystem.Platform.Events.MunitionEvents)
 local MunitionRayHitInfo = require(CombatSystemsShared.MunitionSystem.Types.MunitionRayHitInfo)
@@ -19,16 +18,13 @@ export type Config = {
 	CosmeticBullet: BasePart,
 }
 
--- STATE
-local lifetime: ApplicationService.Scope
-local speed = 3500
+-- FINALS
+local SPEED = 3500
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(MunitionEvents.RayEnded, function(ray: MunitionClientFacade.RayInfo, hit: MunitionRayHitInfo.Common)
+	MunitionEvents.RayEnded:connect(function(ray: MunitionClientFacade.RayInfo, hit: MunitionRayHitInfo.Common)
 		local handler = ray.MunitionConfig.FXConfig.TrailFXHandler
 		if not handler or handler.HandlerModuleName ~= script.Name then return end
 
@@ -55,8 +51,8 @@ function module.init(scope: ApplicationService.Scope)
 		bullet.CFrame = CFrame.new(originPos, originPos + dirUnit)
 
 		local traveled = 0
-		local trail = lifetime.child(bullet)
-		trail.listen(RunService.RenderStepped, function(dt: number)
+		local connection: RBXScriptConnection
+		connection = RunService.RenderStepped:Connect(function(dt: number)
 			if traveled == 0 then
 				originPos = (ray.Origin and ray.Origin.Position) or ray.Body.InitOriginPos
 			end
@@ -64,11 +60,11 @@ function module.init(scope: ApplicationService.Scope)
 			if bullet.Parent and traveled < distance then
 				local pos = originPos + dirUnit * traveled
 				bullet.CFrame = CFrame.new(pos, pos + dirUnit)
-				traveled += speed * dt
+				traveled += SPEED * dt
 			else
 				bullet.CFrame = CFrame.new(hit.HitPos, hit.HitPos + dirUnit)
-				trail.destroy()
 				Debris:AddItem(bullet, 0.05)
+				connection:Disconnect()
 			end
 		end)
 	end)

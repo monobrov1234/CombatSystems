@@ -19,21 +19,6 @@ function module.validateGun(gunTool: Tool): boolean
 	return gunTool:HasTag(GunSystemConfig.Tag)
 end
 
-function module.attachToolMotor(humanoid: Humanoid, animPart: BasePart): Motor6D?
-	local character = humanoid.Parent
-	if not character then return nil end
-	local torso = humanoid.RigType == Enum.HumanoidRigType.R6 and character:FindFirstChild("Torso")
-		or character:FindFirstChild("UpperTorso")
-	if not torso or not torso:IsA("BasePart") then return nil end
-
-	local motor = Instance.new("Motor6D")
-	motor.Name = "toolAnim"
-	motor.Part0 = torso
-	motor.Part1 = animPart
-	motor.Parent = torso
-	return motor
-end
-
 function module.parseGunInfo(gunTool: Tool): GunInfo
 	assert(module.validateGun(gunTool), "Gun " .. gunTool.Name .. " doesn't have gun tag")
 

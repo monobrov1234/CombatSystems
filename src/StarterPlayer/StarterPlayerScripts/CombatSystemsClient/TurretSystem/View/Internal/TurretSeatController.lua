@@ -9,7 +9,7 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local TurretClientFacade = require(TurretSystem.Platform.TurretClientFacade)
@@ -27,36 +27,34 @@ local log: Logger.SelfObject = Logger.new("TurretSeatScanner")
 local character: Model
 local humanoid: Humanoid
 local currentSeat: BasePart?
+local cleaner = ConnectionCleaner.new()
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(newCharacter: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(newCharacter: Model)
+	cleaner:disconnectAll()
 	character = newCharacter
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	scope.add(funcs.clearSeat)
 
 	-- SUBSCRIPTIONS
-	scope.listen(humanoid.Seated, funcs.handleHumanoidSeated)
-end
-
-function funcs.clearSeat()
-	if not currentSeat then return end
-	TurretClientFacade.setTurretView(nil, nil)
-	currentSeat = nil
-	VehicleSystemConfig.ShowToolsCallback(character, humanoid)
-	ProximityPromptService.Enabled = true
+	cleaner:add(humanoid.Seated:Connect(funcs.handleHumanoidSeated))
 end
 
 function funcs.handleHumanoidSeated(active: boolean, seat: BasePart?)
-	if not active then
-		funcs.clearSeat()
+	if not active and currentSeat then
+		log:debug("Handling dismount event on turret")
+		TurretClientFacade.setTurretView(nil, nil)
+		currentSeat = nil
+		VehicleSystemConfig.ShowToolsCallback(character, humanoid)
+		ProximityPromptService.Enabled = true
 		return
 	end
+
 	if not seat then return end
 	local turretModel = seat.Parent :: Model?
 	if not turretModel or not turretModel:IsA("Model") then return end

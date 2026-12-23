@@ -6,11 +6,7 @@ local module = {}
 local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local Logger = require(ReplicatedStorage.CombatSystemsShared.Utils.LoggerUtil)
-
--- IMPORTS INTERNAL
-local PlayerLifecycleService = require(script.Parent.PlayerLifecycleService)
 
 -- FINALS
 local log: Logger.SelfObject = Logger.new("PlayerGroupService")
@@ -19,20 +15,19 @@ local log: Logger.SelfObject = Logger.new("PlayerGroupService")
 local groupCache: { [number]: { number } } = {}
 
 -- PUBLIC API
-function module.start(scope: ApplicationService.Scope)
-	PlayerLifecycleService.observePlayers(scope, function(player, playerScope)
-		playerScope.add(function()
-			groupCache[player.UserId] = nil
-		end)
-		playerScope.spawn(function()
-			local groups = module.getPlayerGroupIds(player)
-			log:info("Cached player {} groups, size {}", player.Name, #groups)
-		end)
+function module.init()
+	-- SUBSCRIPTIONS
+	Players.PlayerAdded:Connect(function(player: Player)
+		local groups: { number } = module.getPlayerGroupIds(player)
+		log:info("Cached player {} groups, size {}", player.Name, #groups)
 	end)
-end
 
-function module.destroy()
-	table.clear(groupCache)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		if groupCache[player.UserId] then
+			groupCache[player.UserId] = nil
+			log:info("Removed player {} from group cache", player.Name)
+		end
+	end)
 end
 
 function module.getPlayerGroupIds(player: Player): { number }

@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 local VehicleSpawnFacade = require(ServerScriptService.CombatSystemsServer.VehicleSystem.Spawn.VehicleSpawnFacade)
@@ -21,10 +20,10 @@ local adminSpawnRemote = CombatSystemsShared.VehicleSystem.Events.AdminTools.Cli
 local log: Logger.SelfObject = Logger.new("VehicleAdminService")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(adminSpawnRemote.OnServerEvent, funcs.handleAdminVehicleSpawn)
-	scope.listen(adminDeleteRemote.OnServerEvent, funcs.handleAdminVehicleDelete)
+	adminSpawnRemote.OnServerEvent:Connect(funcs.handleAdminVehicleSpawn)
+	adminDeleteRemote.OnServerEvent:Connect(funcs.handleAdminVehicleDelete)
 end
 
 -- INTERNAL FUNCTIONS

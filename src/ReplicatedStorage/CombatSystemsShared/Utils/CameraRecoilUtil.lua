@@ -76,7 +76,6 @@ end
 
 function module.Destroy(self: SelfObject)
 	self:Stop()
-	self:Reset()
 end
 
 -- INTERNAL FUNCTIONS

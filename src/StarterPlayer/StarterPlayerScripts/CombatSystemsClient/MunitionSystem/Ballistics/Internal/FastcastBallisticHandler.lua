@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local FastCastFacade = require(CombatSystemsShared.MunitionSystem.Ballistics.FastCastFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
@@ -29,13 +28,13 @@ local log: Logger.SelfObject = Logger.new("FastcastBallisticHandlerClient")
 local caster = FastCastFacade.new()
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(FastCastFacade.adapt(caster.RayHit), funcs.handleBallisticRayHit)
-	scope.listen(FastCastFacade.adapt(caster.CastTerminating), funcs.handleBallisticRayTerminated)
-	scope.listen(FastCastFacade.adapt(caster.LengthChanged), funcs.handleBallisticRayUpdated)
-	scope.listen(replicationBallisticRemote.OnClientEvent, funcs.handleReplicationBallistic)
-	scope.listen(MunitionEvents.PreFire, funcs.fireMunitionBallistic)
+	caster.RayHit:Connect(funcs.handleBallisticRayHit)
+	caster.CastTerminating:Connect(funcs.handleBallisticRayTerminated)
+	caster.LengthChanged:Connect(funcs.handleBallisticRayUpdated)
+	replicationBallisticRemote.OnClientEvent:Connect(funcs.handleReplicationBallistic)
+	MunitionEvents.PreFire:connect(funcs.fireMunitionBallistic)
 end
 
 -- INTERNAL FUNCTIONS

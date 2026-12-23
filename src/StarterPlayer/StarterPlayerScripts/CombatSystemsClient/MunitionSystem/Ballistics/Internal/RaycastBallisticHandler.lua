@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
 local MunitionEvents = require(MunitionSystem.Platform.Events.MunitionEvents)
@@ -23,10 +22,10 @@ local replicationRemote = CombatSystemsShared.MunitionSystem.Events.Core.ServerT
 local log: Logger.SelfObject = Logger.new("RaycastBallisticHandlerClient")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(replicationRemote.OnClientEvent, funcs.handleReplicationRaycast)
-	scope.listen(MunitionEvents.PreFire, funcs.fireMunitionRaycast)
+	replicationRemote.OnClientEvent:Connect(funcs.handleReplicationRaycast)
+	MunitionEvents.PreFire:connect(funcs.fireMunitionRaycast)
 end
 
 -- INTERNAL FUNCTIONS

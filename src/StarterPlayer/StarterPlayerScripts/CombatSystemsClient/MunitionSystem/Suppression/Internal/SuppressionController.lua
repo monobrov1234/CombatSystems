@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
 local MunitionEvents = require(MunitionSystem.Platform.Events.MunitionEvents)
@@ -28,21 +27,21 @@ local MAX_DISTANCE = 24
 -- STATE
 local humanoid: Humanoid
 local rootPart: BasePart
+local rayIdMap: { string } = {}
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		MunitionEvents.RaySegmentReached:connect(funcs.handleRaySegmentReached)
+		MunitionEvents.RayEnded:connect(funcs.handleRayEnded)
+	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(character: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(character: Model)
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
-
-	-- SUBSCRIPTIONS
-	scope.listen(MunitionEvents.RaySegmentReached, funcs.handleRaySegmentReached)
-	scope.listen(MunitionEvents.RayEnded, funcs.handleRayEnded)
 end
 
 function funcs.handleRaySegmentReached(ray: MunitionClientFacade.RayInfo, segment: MunitionClientFacade.RaySegmentInfo)
@@ -61,6 +60,9 @@ function funcs.handleRayEnded(ray: MunitionClientFacade.RayInfo, hit: MunitionRa
 		local distance = (rootPart.Position - hit.HitPos).Magnitude
 		funcs.suppress(ray.Team, ray.MunitionConfig, distance, false)
 	end
+
+	local rayIdIndex = table.find(rayIdMap, ray.RayId)
+	if rayIdIndex then table.remove(rayIdMap, rayIdIndex) end
 end
 
 function funcs.suppress(shooterTeam: Team?, munitionConfig: MunitionFacade.DefaultType, distance: number, trailEvent: boolean)

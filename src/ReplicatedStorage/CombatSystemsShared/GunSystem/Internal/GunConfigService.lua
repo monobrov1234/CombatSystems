@@ -25,10 +25,6 @@ function module.init()
 	funcs.getConfigs()
 end
 
-function module.destroy()
-	cache = nil
-end
-
 function module.getConfig(gunName: string): DefaultType
 	return funcs.getConfigs()[gunName]
 end
@@ -39,7 +35,7 @@ function funcs.getConfigs(): Configs
 	local configs: Configs = {}
 	for _, config in ipairs(gunConfigs:GetChildren()) do
 		if not config:IsA("ModuleScript") then continue end
-		assert(not configs[config.Name], "Duplicate config: " .. config.Name)
+		assert(not configs[config.Name])
 		configs[config.Name] = TableInheritUtil.inheritConfig({ require(config) :: { [string]: unknown }, defaultConfig :: { [string]: unknown } })
 	end
 

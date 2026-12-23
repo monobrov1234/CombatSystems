@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(CombatSystemsClient.Platform.CharacterFacade)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
 local CameraRecoilUtil = require(CombatSystemsShared.Utils.CameraRecoilUtil)
@@ -33,7 +32,7 @@ local mouse = player:GetMouse()
 local replicateFireRemote = CombatSystemsShared.GunSystem.Events.Core.ServerToClient.ReplicateFireGun
 
 -- FINALS
-local cleaner = ConnectionCleaner.new()
+local gunCleaner = ConnectionCleaner.new()
 
 -- STATE
 local character: Model
@@ -44,9 +43,15 @@ local isFiring = false
 local autoFireConnection: RBXScriptConnection?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+		UserInputService.InputEnded:Connect(funcs.handleInputEnded)
+		replicateFireRemote.OnClientEvent:Connect(funcs.handleReplicateFire)
+		BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped)
+		BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
+	end)
 end
 
 function module.isFiring(): boolean
@@ -54,17 +59,9 @@ function module.isFiring(): boolean
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(newCharacter: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(newCharacter: Model)
 	character = newCharacter
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	scope.add(funcs.handleGunUnequipped)
-
-	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(UserInputService.InputEnded, funcs.handleInputEnded)
-	scope.listen(replicateFireRemote.OnClientEvent, funcs.handleReplicateFire)
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped)
 end
 
 function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)
@@ -75,7 +72,7 @@ function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)
 end
 
 function funcs.handleGunUnequipped()
-	cleaner:disconnectAll()
+	gunCleaner:disconnectAll()
 	funcs.stopAutoFire()
 	if recoilUtil then
 		recoilUtil:Destroy()
@@ -117,7 +114,7 @@ function funcs.startAutoFire()
 	assert(gunInfo)
 	if isFiring then return end
 	isFiring = true
-	autoFireConnection = cleaner:add(RunService.Heartbeat:Connect(function(deltaTime: number)
+	autoFireConnection = gunCleaner:add(RunService.Heartbeat:Connect(function(deltaTime: number)
 		MovementFacade.setSprinting(false)
 		funcs.tryFireGun()
 	end)) :: RBXScriptConnection
@@ -125,7 +122,7 @@ end
 
 function funcs.stopAutoFire()
 	if autoFireConnection then
-		cleaner:disconnect(autoFireConnection)
+		gunCleaner:disconnect(autoFireConnection)
 		autoFireConnection = nil
 	end
 	isFiring = false

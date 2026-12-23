@@ -7,15 +7,14 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local MunitionServerFacade = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Platform.MunitionServerFacade)
 local MunitionSystemConfig = require(CombatSystemsShared.MunitionSystem.MunitionSystemConfig)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
 local TurretServerFacade = require(ServerScriptService.CombatSystemsServer.TurretSystem.Platform.TurretServerFacade)
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	scope.add(MunitionServerFacade.registerFireValidator(funcs.validateTurretFire))
+function module.init()
+	MunitionServerFacade.registerFireValidator(funcs.validateTurretFire)
 end
 
 -- INTERNAL FUNCTIONS

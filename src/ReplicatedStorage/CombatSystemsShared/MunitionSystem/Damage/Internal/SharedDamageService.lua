@@ -19,10 +19,6 @@ export type DamageHandler = {
 local damageHandlerPipeline = {} :: { DamageHandler }
 
 -- PUBLIC API
-function module.destroy()
-	table.clear(damageHandlerPipeline)
-end
-
 function module.canDamageHit(shooter: Player?, shooterTeam: Team?, hit: MunitionRayHitInfo.CommonFull, config: MunitionFacade.DefaultType): boolean
 	for _, handler: DamageHandler in ipairs(damageHandlerPipeline) do
 		if not handler.canDamageHit(shooter, shooterTeam, hit, config) then
@@ -46,10 +42,6 @@ end
 
 function module.registerDamageHandler(handler: DamageHandler)
 	table.insert(damageHandlerPipeline, handler)
-	return function()
-		local index = table.find(damageHandlerPipeline, handler)
-		if index then table.remove(damageHandlerPipeline, index) end
-	end
 end
 
 return module

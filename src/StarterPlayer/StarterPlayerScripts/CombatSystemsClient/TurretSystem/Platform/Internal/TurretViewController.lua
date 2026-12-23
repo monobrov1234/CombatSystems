@@ -8,8 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
-local CharacterFacade = require(CombatSystemsClient.Platform.CharacterFacade)
 local CursorFacade = require(CombatSystemsClient.MunitionSystem.Cursor.CursorFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
@@ -29,10 +27,10 @@ local turretInfo: TurretFacade.TurretInfo?
 local turretState: TurretFacade.TurretStateInfo?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
-	scope.listen(setTurretStateRemote.OnClientEvent, funcs.handleSetTurretState)
+	player.CharacterAdded:Connect(funcs.handleCharacterAdded)
+	setTurretStateRemote.OnClientEvent:Connect(funcs.handleSetTurretState)
 end
 
 function module.setTurretView(turretModel: Model?, customRayFilters: { Instance }?)
@@ -66,11 +64,8 @@ function module.getCurrentTurretState(): TurretFacade.TurretStateInfo?
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	scope.add(function()
-		if turretInfo then funcs.clearTurretView() end
-		turretState = nil
-	end)
+function funcs.handleCharacterAdded()
+	if turretInfo then funcs.clearTurretView() end
 end
 
 function funcs.clearTurretView()

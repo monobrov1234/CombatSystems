@@ -8,7 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local DestructibleFacade = require(CombatSystemsShared.MunitionSystem.Destructible.DestructibleFacade)
 local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 
@@ -16,34 +16,35 @@ local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 local player = Players.LocalPlayer :: Player
 local deleteRemote = CombatSystemsShared.VehicleSystem.Events.AdminTools.ClientToServer.DeleteVehicle
 
+-- STATE
+local highlight: Highlight?
+
 -- PUBLIC API
-function module.equip(tool: Tool, scope: ApplicationService.Scope)
+function module.equip(tool: Tool, cleaner: ConnectionCleaner.SelfObject)
 	local mouse = player:GetMouse()
 	local template = tool:WaitForChild("Highlight") :: Highlight
 	local currentVehicle: Model?
-	local highlight: Highlight?
-
-	local function clearHighlight()
-		if highlight then highlight:Destroy() end
-		highlight = nil
-	end
 
 	-- SUBSCRIPTIONS
-	scope.add(clearHighlight)
-	scope.listen(tool.Activated, function()
+	cleaner:add(tool.Activated:Connect(function()
 		if currentVehicle then deleteRemote:FireServer(currentVehicle) end
-	end)
-	scope.listen(RunService.Heartbeat, function()
+	end))
+	cleaner:add(RunService.Heartbeat:Connect(function()
 		local vehicle = funcs.findVehicle(mouse.Target)
 		if vehicle == currentVehicle then return end
 		currentVehicle = vehicle
-		clearHighlight()
+		module.unequip()
 		if not vehicle or vehicle:FindFirstChildOfClass("Highlight") then return end
 		local clone = template:Clone()
 		clone.Enabled = true
 		clone.Parent = vehicle
 		highlight = clone
-	end)
+	end))
+end
+
+function module.unequip()
+	if highlight then highlight:Destroy() end
+	highlight = nil
 end
 
 -- INTERNAL FUNCTIONS

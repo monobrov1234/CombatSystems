@@ -5,64 +5,82 @@ local module = {}
 -- IMPORTS
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(ReplicatedStorage.CombatSystemsShared.Utils.ConnectionCleaner)
 
 -- TYPES
-type Scope = ApplicationService.Scope
-type PlayerObserver = (Player, Scope) -> ()
-type CharacterObserver = (Player, Model, Scope) -> ()
+type Cleaner = ConnectionCleaner.SelfObject
+type Cleanup = () -> ()
+type PlayerObserver = (Player, Cleaner) -> Cleanup?
+type CharacterObserver = (Player, Model, Cleaner) -> Cleanup?
 
 -- PUBLIC API
-function module.observePlayers(scope: Scope, observe: PlayerObserver)
-	local players: { [Player]: Scope } = {}
+function module.observePlayers(observe: PlayerObserver)
+	local players: { [Player]: Cleanup } = {}
+
+	local function removePlayer(player: Player)
+		local remove = players[player]
+		if not remove then return end
+		players[player] = nil
+		remove()
+	end
 
 	local function addPlayer(player: Player)
 		if players[player] then return end
-		local playerScope = scope.child(player)
-		players[player] = playerScope
-		playerScope.add(function()
-			players[player] = nil
-		end)
-		observe(player, playerScope)
+		local playerCleaner = ConnectionCleaner.new()
+		local cleanup: Cleanup?
+		local function releasePlayer()
+			playerCleaner:destroy()
+			if cleanup then cleanup() end
+		end
+		players[player] = releasePlayer
+		playerCleaner:add(player.Destroying:Connect(function() removePlayer(player) end))
+		cleanup = observe(player, playerCleaner)
+		if players[player] ~= releasePlayer and cleanup then cleanup() end
 	end
 
 	-- SUBSCRIPTIONS
-	scope.listen(Players.PlayerAdded, addPlayer)
-	scope.listen(Players.PlayerRemoving, function(player: Player)
-		local playerScope = players[player]
-		if playerScope then playerScope.destroy() end
-	end)
-
-	for _, player in ipairs(Players:GetPlayers()) do
-		addPlayer(player)
-	end
+	Players.PlayerAdded:Connect(addPlayer)
+	Players.PlayerRemoving:Connect(removePlayer)
+	for _, player in Players:GetPlayers() do addPlayer(player) end
 end
 
-function module.observeCharacters(scope: Scope, observe: CharacterObserver)
-	module.observePlayers(scope, function(player, playerScope)
+function module.observeCharacters(observe: CharacterObserver)
+	module.observePlayers(function(player, playerCleaner)
 		local current: Model?
-		local characterScope: Scope?
+		local currentCleaner: Cleaner?
+		local cleanup: Cleanup?
+
+		local function removeCharacter()
+			current = nil
+			if currentCleaner then currentCleaner:destroy() end
+			currentCleaner = nil
+			local remove = cleanup
+			cleanup = nil
+			if remove then remove() end
+		end
 
 		local function addCharacter(character: Model)
 			if current == character then return end
-			if characterScope then characterScope.destroy() end
-			local lifetime = playerScope.child(character)
+			removeCharacter()
+			local characterCleaner = ConnectionCleaner.new()
 			current = character
-			characterScope = lifetime
-			lifetime.add(function()
-				current = nil
-				characterScope = nil
-			end)
-			observe(player, character, lifetime)
+			currentCleaner = characterCleaner
+			characterCleaner:add(character.Destroying:Connect(removeCharacter))
+			local remove = observe(player, character, characterCleaner)
+			if currentCleaner == characterCleaner then
+				cleanup = remove
+			elseif remove then
+				remove()
+			end
 		end
 
 		-- SUBSCRIPTIONS
-		playerScope.listen(player.CharacterAdded, addCharacter)
-		playerScope.listen(player.CharacterRemoving, function(character: Model)
-			if current == character and characterScope then characterScope.destroy() end
-		end)
-
+		playerCleaner:add(player.CharacterAdded:Connect(addCharacter))
+		playerCleaner:add(player.CharacterRemoving:Connect(function(character: Model)
+			if current == character then removeCharacter() end
+		end))
 		if player.Character then addCharacter(player.Character) end
+		return removeCharacter
 	end)
 end
 

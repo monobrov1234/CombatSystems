@@ -1,6 +1,7 @@
 .cursor/
 .vscode/
 .idea/
+crashes/
 *.code-workspace
 .DS_Store
 Thumbs.db

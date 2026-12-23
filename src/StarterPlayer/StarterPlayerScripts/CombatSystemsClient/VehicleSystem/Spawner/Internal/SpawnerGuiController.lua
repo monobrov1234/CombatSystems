@@ -7,7 +7,6 @@ local funcs = {}
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 
 -- ROBLOX OBJECTS
@@ -19,11 +18,9 @@ local useSpawnerRemote: RemoteEvent = CombatSystemsShared.VehicleSystem.Events.S
 local currentGui: ScreenGui?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	scope.add(funcs.closeSpawnerGui)
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(openGuiRemote.OnClientEvent, funcs.handleOpenRemote)
+	openGuiRemote.OnClientEvent:Connect(funcs.handleOpenRemote)
 end
 
 -- INTERNAL FUNCTIONS

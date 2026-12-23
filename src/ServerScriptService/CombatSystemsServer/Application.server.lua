@@ -11,6 +11,5 @@ local components = require(script.Parent.Components)
 
 -- SUBSCRIPTIONS
 game:BindToClose(ApplicationService.shutdown)
-script.Destroying:Connect(ApplicationService.shutdown)
 
 ApplicationService.run(shared, components, { ReplicatedStorage, ServerScriptService })

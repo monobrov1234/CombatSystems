@@ -3,4 +3,5 @@ allowedDependencies = [
 	"server.gun.platform",
 	"shared.gun",
 	"shared.platform",
+	"shared.platform :: util",
 ]

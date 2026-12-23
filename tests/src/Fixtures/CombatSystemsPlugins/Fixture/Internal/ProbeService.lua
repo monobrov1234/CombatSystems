@@ -2,18 +2,13 @@
 
 local module = {}
 
--- IMPORTS
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
-
 -- STATE
 module.calls = {} :: { string }
 module.fail = false
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	table.insert(module.calls, "init")
-	scope.add(function() table.insert(module.calls, "cleanup") end)
 end
 
 function module.start()

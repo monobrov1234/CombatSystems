@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local DamageFacade = require(CombatSystemsShared.MunitionSystem.Damage.DamageFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionFacade = require(CombatSystemsShared.MunitionSystem.MunitionFacade)
@@ -25,10 +24,10 @@ local explosionHitmark: RemoteEvent = CombatSystemsShared.MunitionSystem.Events.
 local log: Logger.SelfObject = Logger.new("HumanoidHitHandler")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(MunitionHitEvents.DirectHit, funcs.handleDirectHit)
-	scope.listen(MunitionHitEvents.ExplosionHit, funcs.handleExplosionHit)
+	MunitionHitEvents.DirectHit:connect(funcs.handleDirectHit)
+	MunitionHitEvents.ExplosionHit:connect(funcs.handleExplosionHit)
 end
 
 -- INTERNAL FUNCTIONS

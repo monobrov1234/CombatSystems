@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CursorFacade = require(CombatSystemsClient.MunitionSystem.Cursor.CursorFacade)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -28,10 +27,10 @@ local log: Logger.SelfObject = Logger.new("GunController")
 local raycastParams: RaycastParams?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleBackpackGunEquipped, Signal.Priority.HIGH)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleBackpackGunUnequipped, Signal.Priority.HIGH)
+	BackpackEvents.GunEquipped:connect(funcs.handleBackpackGunEquipped, Signal.Priority.HIGH)
+	BackpackEvents.GunUnequipped:connect(funcs.handleBackpackGunUnequipped, Signal.Priority.HIGH)
 end
 
 function module.getRaycastParams(): RaycastParams?

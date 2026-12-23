@@ -16,10 +16,6 @@ export type DefaultType = typeof(VehicleSpawnerConfigTemplate)
 local spawnerConfigCache = setmetatable({}, { __mode = "k" }) :: { [BasePart]: DefaultType }
 
 -- PUBLIC API
-function module.destroy()
-	table.clear(spawnerConfigCache)
-end
-
 function module.parseSpawnerConfig(spawner: BasePart): DefaultType
 	if not spawnerConfigCache[spawner] then
 		local configModule = spawner:FindFirstChild("Config")

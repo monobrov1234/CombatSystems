@@ -2,9 +2,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 local Platform = StarterPlayer.StarterPlayerScripts.CombatSystemsClient.Platform
-local CharacterFacade = require(Platform.CharacterFacade)
-local CharacterService = require(Platform.Internal.CharacterService)
-local ComponentScope = require(ReplicatedStorage.CombatSystemsShared.Internal.ComponentScope)
 local Signal = require(ReplicatedStorage.CombatSystemsShared.Utils.Signal)
 local JestGlobals = require(ReplicatedStorage.Packages.JestGlobals)
 
@@ -14,19 +11,30 @@ local beforeEach = JestGlobals.beforeEach
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 local it = JestGlobals.it
+local jest = JestGlobals.jest
+
+-- INTERNAL FUNCTIONS
+local function event()
+	local signal = Signal.new()
+	signal.Connect = signal.connect
+	return signal
+end
 
 -- TESTS
 describe("CharacterFacade.observe", function()
-	local scope
+	local CharacterFacade
+	local CharacterService
 	local player
 	local a
 	local b
 
 	beforeEach(function()
-		scope = ComponentScope.new()
+		jest.resetModules()
+		CharacterFacade = require(Platform.CharacterFacade)
+		CharacterService = require(Platform.Internal.CharacterService)
 		player = {
-			CharacterAdded = Signal.new(),
-			CharacterRemoving = Signal.new(),
+			CharacterAdded = event(),
+			CharacterRemoving = event(),
 		}
 		a = Instance.new("Model")
 		b = Instance.new("Model")
@@ -35,39 +43,58 @@ describe("CharacterFacade.observe", function()
 	end)
 
 	afterEach(function()
-		scope.destroy()
+		player.CharacterAdded:destroy()
+		player.CharacterRemoving:destroy()
 		a:Destroy()
 		b:Destroy()
 	end)
 
 	it("ignores duplicate spawns and removals for a previous character", function()
 		local calls = {}
-		CharacterFacade.observe(scope, function(character, child)
+		local spawned
+		CharacterFacade.observe(function(character)
+			spawned = character.Name
 			table.insert(calls, character.Name .. ".spawn")
-			child.add(function() table.insert(calls, character.Name .. ".despawn") end)
+		end, function()
+			table.insert(calls, spawned .. ".despawn")
 		end)
-		CharacterService.bind(player, scope)
+		CharacterService.bind(player)
 		player.CharacterAdded:fire(a)
 		player.CharacterAdded:fire(a)
 		player.CharacterAdded:fire(b)
 		player.CharacterRemoving:fire(a)
 		expect(calls).toEqual({ "a.spawn", "a.despawn", "b.spawn" })
-		scope.destroy()
-		player.CharacterAdded:fire(a)
+		player.CharacterRemoving:fire(b)
+		player.CharacterRemoving:fire(b)
 		expect(calls).toEqual({ "a.spawn", "a.despawn", "b.spawn", "b.despawn" })
 	end)
 
-	it("cancels a waiting observer and its timer when the existing character leaves", function()
+	it("disconnects character subscriptions on replacement and removal", function()
+		local signal = Signal.new()
+		local calls = {}
+		CharacterFacade.observe(function(character, cleaner)
+			cleaner:add(signal:connect(function() table.insert(calls, character.Name) end))
+		end)
+		CharacterService.bind(player)
+		player.CharacterAdded:fire(a)
+		signal:fire()
+		player.CharacterAdded:fire(b)
+		signal:fire()
+		player.CharacterRemoving:fire(b)
+		signal:fire()
+		expect(calls).toEqual({ "a", "b" })
+	end)
+
+	it("cancels a waiting observer when the existing character leaves", function()
 		local pending
 		local fired = false
 		player.Character = a
-		CharacterFacade.observe(scope, function(_, child)
-			child.delay(0, function() fired = true end)
+		CharacterFacade.observe(function()
 			pending = coroutine.running()
 			task.wait(1)
 			fired = true
 		end)
-		CharacterService.bind(player, scope)
+		CharacterService.bind(player)
 		assert(pending)
 		expect(coroutine.status(pending)).toBe("suspended")
 		player.CharacterRemoving:fire(a)
@@ -78,18 +105,16 @@ describe("CharacterFacade.observe", function()
 
 	it("supports late observers and releases each observer independently", function()
 		player.Character = a
-		CharacterService.bind(player, scope)
-		local owner = scope.child()
+		CharacterService.bind(player)
 		local calls = {}
-		CharacterFacade.observe(owner, function(character, child)
+		local function added(character)
 			table.insert(calls, character.Name)
-			child.add(function() table.insert(calls, "released") end)
-		end)
-		CharacterFacade.observe(scope, function(character)
+		end
+		CharacterFacade.observe(added, function() table.insert(calls, "released") end)
+		CharacterFacade.observe(function(character)
 			table.insert(calls, "other." .. character.Name)
 		end)
-		owner.destroy()
-		CharacterFacade.observe(owner, function() table.insert(calls, "closed") end)
+		CharacterFacade.unobserve(added)
 		player.CharacterAdded:fire(b)
 		expect(calls).toEqual({ "a", "other.a", "released", "other.b" })
 	end)

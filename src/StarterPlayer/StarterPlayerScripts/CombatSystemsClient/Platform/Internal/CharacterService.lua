@@ -6,84 +6,116 @@ local funcs = {}
 -- IMPORTS
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(ReplicatedStorage.CombatSystemsShared.Utils.ConnectionCleaner)
 
 -- TYPES
-type Scope = ApplicationService.Scope
+type Cleaner = ConnectionCleaner.SelfObject
+type Handler = (Model, Cleaner) -> ()
 type Observer = {
-	active: boolean,
-	callback: (Model, Scope) -> (),
-	scope: Scope?,
+	added: Handler,
+	removed: (() -> ())?,
+	cleaner: Cleaner?,
+	worker: thread?,
 }
 
 -- STATE
 local observers: { Observer } = {}
 local current: Model?
-local lifetime: Scope?
+local destroying: RBXScriptConnection?
 
 -- PUBLIC API
-function module.observe(scope: Scope, callback: (Model, Scope) -> ())
-	local observer: Observer = { active = true, callback = callback }
-	table.insert(observers, observer)
-	scope.add(function()
-		observer.active = false
-		local index = table.find(observers, observer)
-		if index then table.remove(observers, index) end
-		if observer.scope then observer.scope.destroy() end
-	end)
+function module.onSpawn(added: (Model) -> (), ready: (() -> ())?)
+	local player = Players.LocalPlayer :: Player
+	task.spawn(function()
+		added(player.Character or player.CharacterAdded:Wait())
 
-	if current and lifetime and observer.active then
-		funcs.notify(observer, current, lifetime)
+		-- SUBSCRIPTIONS
+		player.CharacterAdded:Connect(added)
+		if ready then ready() end
+	end)
+end
+
+function module.observe(added: Handler, removed: (() -> ())?)
+	local observer: Observer = { added = added, removed = removed }
+	table.insert(observers, observer)
+	if current then funcs.notify(observer, current) end
+end
+
+function module.unobserve(added: Handler)
+	for index, observer in observers do
+		if observer.added == added then
+			table.remove(observers, index)
+			funcs.clearObserver(observer)
+			return
+		end
 	end
 end
 
-function module.start(scope: Scope)
-	module.bind(Players.LocalPlayer, scope)
+function module.start()
+	module.bind(Players.LocalPlayer)
 end
 
-function module.bind(player: Player, scope: Scope)
+function module.bind(player: Player)
 	local function attach(character: Model)
 		if current == character then return end
-		if lifetime then lifetime.destroy() end
-		local session = scope.child(character)
+		funcs.clearCharacter()
 		current = character
-		lifetime = session
-		session.add(function()
-			current = nil
-			lifetime = nil
-		end)
+		destroying = character.Destroying:Connect(funcs.clearCharacter)
 
-		for _, observer in ipairs(table.clone(observers)) do
-			if lifetime ~= session then break end
-			if observer.active then funcs.notify(observer, character, session) end
+		for _, observer in table.clone(observers) do
+			if current ~= character then break end
+			if table.find(observers, observer) then funcs.notify(observer, character) end
 		end
 	end
 
 	-- SUBSCRIPTIONS
-	scope.listen(player.CharacterAdded, attach)
-	scope.listen(player.CharacterRemoving, function(character: Model)
-		if current == character and lifetime then lifetime.destroy() end
+	player.CharacterAdded:Connect(attach)
+	player.CharacterRemoving:Connect(function(character: Model)
+		if current == character then funcs.clearCharacter() end
 	end)
 	if player.Character then attach(player.Character) end
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.notify(observer: Observer, character: Model, session: Scope)
-	local child = session.child()
-	observer.scope = child
-	child.add(function()
-		observer.scope = nil
-	end)
-	child.spawn(function()
+function funcs.clearCharacter()
+	if destroying then destroying:Disconnect() end
+	destroying = nil
+	current = nil
+	for _, observer in table.clone(observers) do
+		funcs.clearObserver(observer)
+	end
+end
+
+function funcs.clearObserver(observer: Observer)
+	local cleaner = observer.cleaner
+	if not cleaner then return end
+	observer.cleaner = nil
+	local worker = observer.worker
+	observer.worker = nil
+	if worker and worker ~= coroutine.running() then task.cancel(worker) end
+	cleaner:destroy()
+	if observer.removed then
+		local ok, message = pcall(observer.removed)
+		if not ok then warn("Character cleanup failed", message) end
+	end
+end
+
+function funcs.notify(observer: Observer, character: Model)
+	local cleaner = ConnectionCleaner.new()
+	observer.cleaner = cleaner
+	local worker = coroutine.create(function()
 		local ok, message = xpcall(function(): string?
-			observer.callback(character, child)
+			observer.added(character, cleaner)
 			return nil
 		end, debug.traceback)
-		if not ok then
-			child.destroy()
-			error(message, 0)
+		if observer.cleaner == cleaner then
+			observer.worker = nil
+			if not ok then funcs.clearObserver(observer) end
 		end
+		if not ok then error(message, 0) end
 	end)
+	observer.worker = worker
+	task.spawn(worker)
 end
 
 return module

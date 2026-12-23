@@ -10,7 +10,6 @@ local UserInputService = game:GetService("UserInputService")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local CursorFacade = require(CombatSystemsClient.MunitionSystem.Cursor.CursorFacade)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
@@ -18,7 +17,7 @@ local TurretSystemConfig = require(CombatSystemsShared.TurretSystem.TurretSystem
 local TurretViewEvents = require(TurretSystem.Platform.Events.TurretViewEvents)
 
 -- FINALS
-local cleaner = ConnectionCleaner.new()
+local viewCleaner = ConnectionCleaner.new()
 local SENSIVITY_DIVIDER = 2
 
 -- STATE
@@ -29,15 +28,11 @@ local firstPersonMode = false
 local firstPersonStep = 1
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared)
-end
-
-function module.destroy()
-	cleaner:disconnectAll()
+	UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+	TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet)
+	TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared)
 end
 
 -- INTERNAL FUNCTIONS
@@ -46,7 +41,7 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo, custo
 end
 
 function funcs.handleTurretViewCleared()
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
 	if firstPersonMode then
 		funcs.exitFirstPerson()
 		firstPersonMode = false
@@ -93,20 +88,20 @@ function funcs.toggleFirstPerson()
 		UserInputService.MouseIconEnabled = false
 		funcs.updateFirstPersonSensivity()
 
-		cleaner:add(RunService.PreRender:Connect(function()
+		viewCleaner:add(RunService.PreRender:Connect(function()
 			if turretInfo and firstPersonMode then
 				camera.CFrame = CFrame.new(turretInfo.CameraFirstPerson.CFrame.Position) * CFrame.fromOrientation(camera.CFrame:ToOrientation())
 			end
 		end))
 	else
-		cleaner:disconnectAll()
+		viewCleaner:disconnectAll()
 		funcs.exitFirstPerson()
 	end
 end
 
 function funcs.exitFirstPerson()
-	if initialFOV then workspace.CurrentCamera.FieldOfView = initialFOV end
-	if initialSens then UserInputService.MouseDeltaSensitivity = initialSens end
+	workspace.CurrentCamera.FieldOfView = initialFOV :: number
+	UserInputService.MouseDeltaSensitivity = initialSens :: number
 	UserInputService.MouseBehavior = Enum.MouseBehavior.Default
 	CursorFacade.enableCursor()
 end

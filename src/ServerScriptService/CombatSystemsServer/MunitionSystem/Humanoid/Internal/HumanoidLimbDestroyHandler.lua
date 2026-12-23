@@ -6,7 +6,6 @@ local funcs = {}
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local MunitionRayHitInfo = require(ReplicatedStorage.CombatSystemsShared.MunitionSystem.Types.MunitionRayHitInfo)
 local MunitionServerFacade = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Platform.MunitionServerFacade)
 
@@ -17,10 +16,10 @@ local HumanoidHitEvents = require(script.Parent.Parent.Events.HumanoidHitEvents)
 local limbs: {string} = {"Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg"}
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(HumanoidHitEvents.DirectHit, funcs.handleHit)
-	scope.listen(HumanoidHitEvents.ExplosionHit, funcs.handleHit)
+	HumanoidHitEvents.DirectHit:connect(funcs.handleHit)
+	HumanoidHitEvents.ExplosionHit:connect(funcs.handleHit)
 end
 
 -- INTERNAL FUNCTIONS

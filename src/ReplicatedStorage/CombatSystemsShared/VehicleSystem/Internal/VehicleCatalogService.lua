@@ -5,24 +5,18 @@ local funcs = {}
 
 -- IMPORTS
 local CollectionService = game:GetService("CollectionService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 
 -- IMPORTS INTERNAL
 local VehicleSystemConfig = require(script.Parent.Parent.VehicleSystemConfig)
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	funcs.refresh()
 
 	-- SUBSCRIPTIONS
 	local tag = VehicleSystemConfig.FolderTag
-	scope.listen(CollectionService:GetInstanceAddedSignal(tag), funcs.refresh)
-	scope.listen(CollectionService:GetInstanceRemovedSignal(tag), funcs.refresh)
-end
-
-function module.destroy()
-	VehicleSystemConfig.Folder = nil
+	CollectionService:GetInstanceAddedSignal(tag):Connect(funcs.refresh)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(funcs.refresh)
 end
 
 function module.getSpawnableFolder(): Folder

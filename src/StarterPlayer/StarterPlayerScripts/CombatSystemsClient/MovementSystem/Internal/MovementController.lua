@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Platform.CharacterFacade)
 local Config = require(ReplicatedStorage.CombatSystemsShared.MovementSystem.MovementSystemConfig)
 
@@ -23,9 +22,12 @@ local sprinting = false
 local crouching = false
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		UserInputService.InputBegan:Connect(funcs.handleInput)
+		RunService.Heartbeat:Connect(funcs.updateAnimations)
+	end)
 end
 
 function module.setSprinting(state: boolean)
@@ -45,24 +47,13 @@ function module.isCrouching()
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(character: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(character: Model)
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	animator = humanoid:WaitForChild("Animator") :: Animator
-	scope.add(funcs.resetMovement)
-	funcs.loadAnimations()
 
-	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInput)
-	scope.listen(RunService.Heartbeat, funcs.updateAnimations)
-end
-
-function funcs.resetMovement()
-	module.setSprinting(false)
-	module.setCrouching(false)
 	if sprintAnim then sprintAnim:Destroy() end
 	if crouchAnim then crouchAnim:Destroy() end
-	sprintAnim = nil
-	crouchAnim = nil
+	funcs.loadAnimations()
 end
 
 function funcs.handleInput(input: InputObject, gameProcessed: boolean)

@@ -3,6 +3,7 @@ allowedDependencies = [
 	"server.platform",
 	"server.turret.platform",
 	"shared.platform",
+	"shared.platform :: util",
 	"shared.turret",
 	"shared.vehicle",
 ]

@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsServer = ServerScriptService.CombatSystemsServer
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local MunitionEvents = require(CombatSystemsServer.MunitionSystem.Platform.Events.MunitionEvents)
 local MunitionServerFacade = require(CombatSystemsServer.MunitionSystem.Platform.MunitionServerFacade)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
@@ -19,9 +18,9 @@ local TurretServerFacade = require(CombatSystemsServer.TurretSystem.Platform.Tur
 local replicateFireSoundRemote = CombatSystemsShared.TurretSystem.Events.Core.ServerToClient.ReplicateFireSound
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(MunitionEvents.FireMunition, funcs.handleTurretFire)
+	MunitionEvents.FireMunition:connect(funcs.handleTurretFire)
 end
 
 -- INTERNAL FUNCTIONS

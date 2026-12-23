@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(CombatSystemsClient.Platform.CharacterFacade)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -35,7 +34,7 @@ type VehicleController = {
 
 -- FINALS
 local log: Logger.SelfObject = Logger.new("VehicleController")
-local cleaner = ConnectionCleaner.new()
+local viewCleaner = ConnectionCleaner.new()
 local controllerMapping: { [string]: VehicleController } = {
 	["Normal"] = require(script.Parent.TypeControllers.NormalVehicleController),
 	["Tracked"] = require(script.Parent.TypeControllers.TrackedVehicleController),
@@ -51,20 +50,19 @@ local vehicleController: VehicleController
 local turretModel: Model?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.observe(funcs.handleCharacterAdded, funcs.resetVehicle)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(newCharacter: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(newCharacter: Model, cleaner: ConnectionCleaner.SelfObject)
 	character = newCharacter
 	rootPart = character:WaitForChild("HumanoidRootPart") :: BasePart
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	scope.add(funcs.resetVehicle)
 
 	-- SUBSCRIPTIONS
-	scope.listen(humanoid.Seated, funcs.handleHumanoidSeated)
+	cleaner:add(humanoid.Seated:Connect(funcs.handleHumanoidSeated))
 end
 
 function funcs.resetVehicle()
@@ -72,7 +70,7 @@ function funcs.resetVehicle()
 		if vehicleController and currentSeat == vehicleInfo.DriverSeat then vehicleController.handleDismount() end
 		funcs.clearVehicle()
 	end
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
 end
 
 function funcs.handleHumanoidSeated(active: boolean, seat: Seat | VehicleSeat)
@@ -99,7 +97,7 @@ function funcs.handleHumanoidSeated(active: boolean, seat: Seat | VehicleSeat)
 		vehicleController = controller
 		vehicleController.handleSeated(info)
 
-		cleaner:add(RunService.PostSimulation:Connect(vehicleController.driveLoop))
+		viewCleaner:add(RunService.PostSimulation:Connect(vehicleController.driveLoop))
 		ownershipRemote:FireServer()
 
 		workspace.CurrentCamera.CameraSubject = info.Camera or humanoid
@@ -139,7 +137,7 @@ function funcs.clearVehicle()
 			turretModel = nil
 		end
 
-		cleaner:disconnectAll()
+		viewCleaner:disconnectAll()
 		VehicleViewEvents.DriverToolsVisibilityChanged:fire(true)
 		VehicleSystemConfig.ShowToolsCallback(character, humanoid)
 	end

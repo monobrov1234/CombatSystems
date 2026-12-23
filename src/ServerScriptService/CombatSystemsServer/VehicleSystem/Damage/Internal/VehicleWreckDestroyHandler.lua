@@ -4,10 +4,10 @@ local module = {}
 local funcs = {}
 
 -- IMPORTS
+local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local DObjectHitEvents = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Destructible.Events.DObjectHitEvents)
 local DestructibleObjectConfig = require(CombatSystemsShared.MunitionSystem.DestructibleObjectConfig)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -25,15 +25,10 @@ local _log: Logger.SelfObject = Logger.new("VehicleWreckDestroyHandler")
 local RUST_COLOR = Color3.fromRGB(0, 0, 0)
 local RUST_MATERIAL = Enum.Material.CorrodedMetal
 
--- STATE
-local lifetime: ApplicationService.Scope
-
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(DObjectHitEvents.ObjectHit, funcs.handleHit, Signal.Priority.NORMAL - 5)
+	DObjectHitEvents.ObjectHit:connect(funcs.handleHit, Signal.Priority.NORMAL - 5)
 end
 
 -- INTERNAL FUNCTIONS
@@ -61,9 +56,7 @@ function funcs.handleHit(ray: MunitionServerFacade.RayInfo, rayHit: MunitionRayH
 		end
 	end
 
-	lifetime.delay(10, function()
-		vehicle:Destroy()
-	end)
+	Debris:AddItem(vehicle, 10)
 
 	local sound: Sound = assets.PipeSound:Clone()
 	sound.Parent = vehicle.PrimaryPart

@@ -11,7 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local GuiService = game:GetService("GuiService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 
 -- ROBLOX OBJECTS
@@ -20,16 +20,14 @@ local spawnRemote: RemoteEvent = CombatSystemsShared.VehicleSystem.Events.AdminT
 
 -- TYPES
 type PlacementState = "None" | "PickPosition" | "PickDirection"
-type Scope = ApplicationService.Scope
 
 -- FINALS
 local MAX_DIR_DISTANCE = 30
 local RAY_DISTANCE = 1000
 
 -- STATE
-local lifetime: Scope
-local buttons: Scope?
-local placement: Scope?
+local buttons: { TextButton } = {}
+local placement = ConnectionCleaner.new()
 local spawnerGuiTemplate: typeof(player.PlayerGui.CombatSystemsGui.VehicleSystemGui.AdminTools.VehicleSpawnerToolGui)
 local placementState: PlacementState = "None"
 local selectedVehicle: string?
@@ -42,21 +40,19 @@ raycastParams.FilterType = Enum.RaycastFilterType.Exclude
 raycastParams.IgnoreWater = true
 
 -- PUBLIC API
-function module.equip(scope: Scope)
+function module.equip()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local adminTools = playerGui:WaitForChild("CombatSystemsGui"):WaitForChild("VehicleSystemGui"):WaitForChild("AdminTools")
 	spawnerGuiTemplate = adminTools:WaitForChild("VehicleSpawnerToolGui") :: typeof(spawnerGuiTemplate)
-	lifetime = scope
-	scope.add(funcs.handleToolUnequipped)
 	funcs.openSpawnerGui()
 end
 
--- INTERNAL FUNCTIONS
-function funcs.handleToolUnequipped()
+function module.unequip()
 	funcs.closeSpawnerGui()
 	funcs.stopPlacement(false)
 end
 
+-- INTERNAL FUNCTIONS
 function funcs.handleWorldClick(input: InputObject, gameProcessedEvent: boolean)
 	if gameProcessedEvent then return end
 	if input.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
@@ -93,21 +89,14 @@ function funcs.openSpawnerGui()
 	funcs.setCancelVisible(false)
 
 	local gui = spawnerGuiTemplate
-	local menu = lifetime.child()
-	buttons = menu
-
-	for _, child: Instance in ipairs(gui.Container.MainFrame.ScrollingFrame:GetChildren()) do
-		if not child:IsA("TextButton") then continue end
-		if child.Visible then
-			child:Destroy()
-		end
-	end
+	funcs.clearButtons()
 
 	for _, vehicleName: string in ipairs(funcs.getVehicleNames()) do
 		local templateClone = gui.Container.MainFrame.ScrollingFrame.Template:Clone()
 		templateClone.Text = vehicleName
 		templateClone.Name = vehicleName
-		menu.own(templateClone).listen(templateClone.InputBegan, function(input: InputObject)
+		table.insert(buttons, templateClone)
+		templateClone.InputBegan:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				funcs.beginPlacement(vehicleName)
 			end
@@ -120,10 +109,14 @@ function funcs.openSpawnerGui()
 	gui.Enabled = true
 end
 
+function funcs.clearButtons()
+	for _, button in buttons do button:Destroy() end
+	table.clear(buttons)
+end
+
 function funcs.closeSpawnerGui()
-	if buttons then buttons.destroy() end
-	buttons = nil
-	spawnerGuiTemplate.Container.Visible = false
+	funcs.clearButtons()
+	if spawnerGuiTemplate.Parent then spawnerGuiTemplate.Container.Visible = false end
 end
 
 function funcs.setCancelVisible(visible: boolean)
@@ -142,17 +135,14 @@ function funcs.beginPlacement(vehicleName: string)
 
 	funcs.setCancelVisible(true)
 
-	local current = lifetime.child()
-	placement = current
-
 	-- SUBSCRIPTIONS
-	current.listen(UserInputService.InputBegan, funcs.handleWorldClick)
-	current.listen(RunService.RenderStepped, funcs.updatePreview)
-	current.listen(spawnerGuiTemplate.Cancel.InputBegan, function(input: InputObject)
+	placement:add(UserInputService.InputBegan:Connect(funcs.handleWorldClick))
+	placement:add(RunService.RenderStepped:Connect(funcs.updatePreview))
+	placement:add(spawnerGuiTemplate.Cancel.InputBegan:Connect(function(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
 			funcs.stopPlacement(true)
 		end
-	end)
+	end))
 end
 
 function funcs.stopPlacement(reopenMenu: boolean)
@@ -162,6 +152,7 @@ function funcs.stopPlacement(reopenMenu: boolean)
 
 	funcs.disconnectPlacement()
 	funcs.destroyPreview()
+	if not spawnerGuiTemplate.Parent then return end
 	funcs.setCancelVisible(false)
 
 	if reopenMenu then
@@ -170,8 +161,7 @@ function funcs.stopPlacement(reopenMenu: boolean)
 end
 
 function funcs.disconnectPlacement()
-	if placement then placement.destroy() end
-	placement = nil
+	placement:disconnectAll()
 end
 
 function funcs.fireSpawn(vehicleName: string, position: Vector3, direction: Vector3)

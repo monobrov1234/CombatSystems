@@ -26,17 +26,4 @@ function module.new(): Caster
 	return (FastCastRedux.new() :: unknown) :: Caster
 end
 
-function module.subscribe<Args...>(event: Event<Args...>, callback: (Args...) -> ()): () -> ()
-	local connection = event:Connect(callback)
-	return function()
-		connection:Disconnect()
-	end
-end
-
-function module.adapt<Args...>(event: Event<Args...>): ((Args...) -> ()) -> () -> ()
-	return function(callback)
-		return module.subscribe(event, callback)
-	end
-end
-
 return module

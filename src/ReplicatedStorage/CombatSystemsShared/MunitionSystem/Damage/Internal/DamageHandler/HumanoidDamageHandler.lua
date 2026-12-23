@@ -7,7 +7,6 @@ local funcs = {}
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local MunitionFacade = require(CombatSystemsShared.MunitionSystem.MunitionFacade)
 local MunitionRayHitInfo = require(CombatSystemsShared.MunitionSystem.Types.MunitionRayHitInfo)
 local MunitionRayInfo = require(CombatSystemsShared.MunitionSystem.Types.MunitionRayInfo)
@@ -17,8 +16,8 @@ local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 local SharedDamageService = require(script.Parent.Parent.SharedDamageService)
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	scope.add(SharedDamageService.registerDamageHandler(module))
+function module.init()
+	SharedDamageService.registerDamageHandler(module)
 end
 
 function module.canDamageHit(shooter: Player?, shooterTeam: Team?, hit: MunitionRayHitInfo.CommonFull, config: MunitionFacade.DefaultType): boolean

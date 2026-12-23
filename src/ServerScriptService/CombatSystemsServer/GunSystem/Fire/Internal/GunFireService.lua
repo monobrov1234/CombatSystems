@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsServer = ServerScriptService.CombatSystemsServer
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local GunServerFacade = require(CombatSystemsServer.GunSystem.Platform.GunServerFacade)
 local MunitionEvents = require(CombatSystemsServer.MunitionSystem.Platform.Events.MunitionEvents)
@@ -19,9 +18,9 @@ local MunitionServerFacade = require(CombatSystemsServer.MunitionSystem.Platform
 local replicateFireRemote = CombatSystemsShared.GunSystem.Events.Core.ServerToClient.ReplicateFireGun
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(MunitionEvents.FireMunition, funcs.handleGunFire)
+	MunitionEvents.FireMunition:connect(funcs.handleGunFire)
 end
 
 -- INTERNAL FUNCTIONS

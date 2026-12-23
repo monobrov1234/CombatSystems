@@ -11,7 +11,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local DamageFacade = require(CombatSystemsShared.MunitionSystem.Damage.DamageFacade)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
@@ -26,7 +25,6 @@ local explosionHitmark: RemoteEvent = CombatSystemsShared.MunitionSystem.Events.
 -- STATE
 local hitmarkGui: typeof(game:GetService("StarterGui").CombatSystemsGui.MunitionSystemGui.Hitmark)
 local damageContainer: typeof(game:GetService("StarterGui").CombatSystemsGui.MunitionSystemGui.Hitmark.DamageContainer)
-local lifetime: ApplicationService.Scope
 local dObjectTweenInfo = TweenInfo.new(1.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 local humanoidTweenInfo = TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 local endSize = UDim2.new(0, 60, 0, 20)
@@ -39,23 +37,20 @@ local xMarginRandomness = 10
 local yMarginRandomness = 10
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		mouse.Move:Connect(funcs.handleMouseMove)
+		MunitionEvents.RayEnded:connect(funcs.handleRayEnded)
+		explosionHitmark.OnClientEvent:Connect(funcs.handleExplosionHitmark)
+	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	lifetime = scope
-
-	local playerGui = player:WaitForChild("PlayerGui")
+function funcs.handleCharacterAdded(_character: Model)
+	local playerGui = player.PlayerGui
 	hitmarkGui = playerGui:WaitForChild("CombatSystemsGui"):WaitForChild("MunitionSystemGui"):WaitForChild("Hitmark") :: typeof(hitmarkGui)
 	damageContainer = hitmarkGui:WaitForChild("DamageContainer") :: typeof(damageContainer)
-
-	-- SUBSCRIPTIONS
-	scope.listen(mouse.Move, funcs.handleMouseMove)
-	scope.listen(MunitionEvents.RayEnded, funcs.handleRayEnded)
-	scope.listen(explosionHitmark.OnClientEvent, funcs.handleExplosionHitmark)
 end
 
 function funcs.tween(object: Instance, goal, tt: number?, es: Enum.EasingStyle, ed: Enum.EasingDirection)
@@ -127,7 +122,7 @@ function funcs.showHitmark(damage: number, color: Color3, tweenInfo: TweenInfo)
 	tween:Play()
 	transparencyTween:Play()
 
-	lifetime.delay(tweenInfo.Time, function()
+	task.delay(tweenInfo.Time, function()
 		if damageClone then damageClone:Destroy() end
 	end)
 end

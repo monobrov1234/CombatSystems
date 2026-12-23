@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local FastCastFacade = require(CombatSystemsShared.MunitionSystem.Ballistics.FastCastFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionServerFacade = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Platform.MunitionServerFacade)
@@ -20,17 +19,16 @@ local _log: Logger.SelfObject = Logger.new("FastcastFireHandlerServer")
 local caster = FastCastFacade.new()
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(FastCastFacade.adapt(caster.RayHit), funcs.handleBallisticRayHit)
-	scope.listen(ServerFireEvents.PreFire, funcs.handlePreFire)
+	caster.RayHit:Connect(funcs.handleBallisticRayHit)
+	ServerFireEvents.PreFire:connect(funcs.handlePreFire)
 end
 
 -- INTERNAL FUNCTIONS
 function funcs.handlePreFire(ray: MunitionServerFacade.RayInfo)
 	if not ray.MunitionConfig.EnableBallistics then return end
-	local projectile = caster:Fire(ray.Origin.Position, ray.Body.InitDirection, ray.Body.InitDirection * ray.MunitionConfig.MaxDistance, funcs.newBehavior(ray))
-	projectile.UserData = { RayInfo = ray }
+	caster.Fire(ray.Origin.Position, ray.Body.InitDirection, ray.Body.InitDirection * ray.MunitionConfig.MaxDistance, funcs.newBehavior(ray))
 	MunitionServerFacade.processMunitionFire(ray)
 end
 

@@ -12,7 +12,6 @@ local UserInputService = game:GetService("UserInputService")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local CursorFacade = require(CombatSystemsClient.MunitionSystem.Cursor.CursorFacade)
 local TurretClientFacade = require(TurretSystem.Platform.TurretClientFacade)
@@ -30,7 +29,7 @@ local mouse = player:GetMouse()
 local replicationRemote = CombatSystemsShared.TurretSystem.Events.Core.ReplicateState
 
 -- FINALS
-local cleaner = ConnectionCleaner.new()
+local viewCleaner = ConnectionCleaner.new()
 
 -- STATE
 local turretInfo: TurretFacade.TurretInfo?
@@ -44,15 +43,11 @@ local timeAccumulator = 0.0
 local turretLock = false
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared)
-	scope.listen(UserInputService.InputBegan, funcs.handleInput)
-end
-
-function module.destroy()
-	cleaner:disconnectAll()
+	TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet)
+	TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared)
+	UserInputService.InputBegan:Connect(funcs.handleInput)
 end
 
 function module.getElevation(): number
@@ -82,17 +77,17 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo)
 		yawBase and yawBase:FindFirstChild("TraverseEnd") :: Sound?
 	)
 
-	cleaner:disconnectAll()
-	cleaner:add(RunService.PreSimulation:Connect(function(deltaTime: number)
+	viewCleaner:disconnectAll()
+	viewCleaner:add(RunService.PreSimulation:Connect(function(deltaTime: number)
 		funcs.updateTurretRotation(deltaTime)
 	end))
-	cleaner:add(RunService.Heartbeat:Once(function()
+	viewCleaner:add(RunService.Heartbeat:Once(function()
 		CursorFacade.enableCursor()
 	end))
 end
 
 function funcs.handleTurretViewCleared()
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
 
 	if debugRayPart then
 		debugRayPart:Destroy()

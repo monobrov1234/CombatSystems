@@ -3,5 +3,6 @@ allowedDependencies = [
 	"client.platform",
 	"shared.munition.destructible",
 	"shared.platform",
+	"shared.platform :: util",
 	"shared.vehicle",
 ]

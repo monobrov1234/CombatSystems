@@ -2,20 +2,28 @@
 
 local module = {}
 
--- IMPORTS
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
-
 -- PUBLIC API
-function module.attachSound(scope: ApplicationService.Scope, name: string, sound: Sound?, parent: Instance)
+function module.attachSound(name: string, sound: Sound?, parent: Instance)
 	if not sound then return end
 	local existing = parent:FindFirstChild(name)
 	if existing and existing:IsA("Sound") then return end
 
 	local clone = sound:Clone()
 	clone.Name = name
-	scope.own(clone)
 	clone.Parent = parent
+end
+
+function module.createPrompt(parent: Instance, template: ProximityPrompt, action: string): ProximityPrompt
+	for _, child in parent:GetChildren() do
+		if child:IsA("ProximityPrompt") and child:GetAttribute("CombatSystemsAction") == action then
+			child:Destroy()
+		end
+	end
+
+	local prompt = template:Clone()
+	prompt:SetAttribute("CombatSystemsAction", action)
+	prompt.ActionText = action
+	return prompt
 end
 
 function module.weld(part0: BasePart, part1: BasePart)

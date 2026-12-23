@@ -262,7 +262,10 @@ def inspect(path: Path, script: Address, parser: str) -> Source:
                 and name.get("index") in {"init", "start", "destroy"}
                 and name["expr"].get("local", {}).get("name") == "module"
             ):
-                hooks.add(name["index"])
+                hook = name["index"]
+                hooks.add(hook)
+                if node["func"]["args"] or node["func"]["vararg"]:
+                    violations.append((location(node)[0] + 1, f"module.{hook}() takes no arguments"))
         elif kind in ("AstExprIndexName", "AstExprIndexExpr") and node.get("op") != ":":
             resolved = path_of(node, script, aliases)
             if resolved:

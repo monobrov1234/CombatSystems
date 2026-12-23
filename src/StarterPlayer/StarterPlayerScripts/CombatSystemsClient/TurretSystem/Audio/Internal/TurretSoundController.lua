@@ -6,7 +6,6 @@ local funcs = {}
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 
 -- ROBLOX OBJECTS
@@ -17,10 +16,10 @@ local replicateReloadSoundRemote = CombatSystemsShared.TurretSystem.Events.Core.
 local log: Logger.SelfObject = Logger.new("TurretSoundController")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(replicateFireSoundRemote.OnClientEvent, funcs.handleReplicateFire)
-	scope.listen(replicateReloadSoundRemote.OnClientEvent, funcs.handleReplicateReload)
+	replicateFireSoundRemote.OnClientEvent:Connect(funcs.handleReplicateFire)
+	replicateReloadSoundRemote.OnClientEvent:Connect(funcs.handleReplicateReload)
 end
 
 function module.play(soundName: string, soundParent: Instance)

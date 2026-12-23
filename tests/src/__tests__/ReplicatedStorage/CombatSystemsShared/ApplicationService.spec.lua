@@ -1,48 +1,55 @@
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local JestGlobals = require(ReplicatedStorage.Packages.JestGlobals)
 
 -- TEST IMPORTS
-local afterEach = JestGlobals.afterEach
+local beforeEach = JestGlobals.beforeEach
 local describe = JestGlobals.describe
 local expect = JestGlobals.expect
 local it = JestGlobals.it
+local jest = JestGlobals.jest
 local fixtures = ReplicatedStorage.Packages.Project.Fixtures
-local ProbeService = require(fixtures.CombatSystemsPlugins.Fixture.Internal.ProbeService)
 
 -- TESTS
 describe("ApplicationService", function()
-	afterEach(function()
-		ApplicationService.shutdown()
-		ProbeService.fail = false
-		table.clear(ProbeService.calls)
+	local ApplicationService
+	local ProbeService
+
+	local function run()
+		ApplicationService.run({}, {}, { fixtures })
+	end
+
+	beforeEach(function()
+		jest.resetModules()
+		ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
+		ProbeService = require(fixtures.CombatSystemsPlugins.Fixture.Internal.ProbeService)
 	end)
 
-	it("loads a plugin once and supports a clean restart", function()
-		ApplicationService.run({}, {}, { fixtures })
-		local startedAgain = pcall(ApplicationService.run, {}, {}, { fixtures })
-		expect(startedAgain).toBe(false)
+	it("loads a plugin once and rejects a second run even after shutdown", function()
+		run()
+		expect(run).toThrow("CombatSystems can only run once")
 		ApplicationService.shutdown()
 		ApplicationService.shutdown()
-		ApplicationService.run({}, {}, { fixtures })
-		ApplicationService.shutdown()
-
-		expect(ProbeService.calls).toEqual({
-			"init", "start", "destroy", "cleanup",
-			"init", "start", "destroy", "cleanup",
-		})
+		expect(run).toThrow("CombatSystems can only run once")
+		expect(ProbeService.calls).toEqual({ "init", "start", "destroy" })
 	end)
 
-	it("releases the current context when a plugin fails to start", function()
+	it("reports a failed plugin and prevents another startup attempt", function()
 		ProbeService.fail = true
-		local ok, message = pcall(ApplicationService.run, {}, {}, { fixtures })
+		local ok, message = pcall(run)
 		expect(ok).toBe(false)
 		expect(string.find(tostring(message), "ProbeService.start failed", 1, true) ~= nil).toBe(true)
-		expect(ProbeService.calls).toEqual({ "init", "start", "destroy", "cleanup" })
-
 		ProbeService.fail = false
-		ApplicationService.run({}, {}, { fixtures })
-		expect(ProbeService.calls[6]).toBe("start")
+		expect(run).toThrow("CombatSystems can only run once")
+		ApplicationService.shutdown()
+		expect(ProbeService.calls).toEqual({ "init", "start", "destroy" })
+	end)
+
+	it("rejects duplicate components across manifests before initialization", function()
+		local probe = fixtures.CombatSystemsPlugins.Fixture.Internal.ProbeService
+		local ok, message = pcall(ApplicationService.run, { probe }, {}, { fixtures })
+		expect(ok).toBe(false)
+		expect(string.find(tostring(message), "Duplicate component", 1, true) ~= nil).toBe(true)
+		expect(ProbeService.calls).toEqual({})
 	end)
 end)

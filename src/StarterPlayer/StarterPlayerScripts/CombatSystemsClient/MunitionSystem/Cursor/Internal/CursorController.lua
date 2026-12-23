@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local CursorConfig = require(ReplicatedStorage.CombatSystemsShared.MunitionSystem.CursorConfig)
 
@@ -21,16 +20,19 @@ local mouse = player:GetMouse()
 local cursorGui: ScreenGui
 local cursorIcon: ImageLabel
 local cursorSelectionHud: ScreenGui
-local lifetime: ApplicationService.Scope
 local currentCursorId = CursorConfig.Cursors[CursorConfig.DefaultCursor]
 local enabled = false
 local prevPlayer: Player? = nil
 local currentTween: Tween? = nil
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		RunService.PreSimulation:Connect(funcs.handlePreRender)
+		UserInputService.InputBegan:Connect(funcs.handleInput)
+		UserInputService.InputEnded:Connect(funcs.handleInputEnd)
+	end)
 end
 
 function module.enableCursor()
@@ -51,21 +53,14 @@ function module.setCursor(cursorId: number)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	lifetime = scope
+function funcs.handleCharacterAdded(_character: Model)
 	local playerGui = player:WaitForChild("PlayerGui")
 	local combatCursorGui = playerGui:WaitForChild("CombatSystemsGui"):WaitForChild("MunitionSystemGui"):WaitForChild("Cursor")
 	cursorGui = combatCursorGui:WaitForChild("CombatCursor") :: ScreenGui
 	cursorIcon = cursorGui:WaitForChild("CursorIcon") :: ImageLabel
 	cursorSelectionHud = combatCursorGui:WaitForChild("CursorSelectionHud") :: ScreenGui
-	scope.add(module.disableCursor)
 	funcs.fillCursorChangeGui()
 	module.setCursor(currentCursorId)
-
-	-- SUBSCRIPTIONS
-	scope.listen(RunService.PreSimulation, funcs.handlePreRender)
-	scope.listen(UserInputService.InputBegan, funcs.handleInput)
-	scope.listen(UserInputService.InputEnded, funcs.handleInputEnd)
 end
 
 function funcs.handleInput(input: InputObject, gameProcessed: boolean)
@@ -124,6 +119,7 @@ function funcs.getPlayerAtMouseHit(): Player?
 end
 
 function funcs.fillCursorChangeGui()
+
 	local scrollingFrame = cursorSelectionHud:WaitForChild("ScrollingFrame") :: ScrollingFrame
 	local cursorTemplate = scrollingFrame:WaitForChild("CursorTemplate") :: GuiObject
 
@@ -133,7 +129,7 @@ function funcs.fillCursorChangeGui()
 
 		imageLabel.Image = "rbxassetid://" .. tostring(cursorId)
 
-		lifetime.own(templateClone).listen(templateClone.InputBegan, function(input: InputObject)
+		templateClone.InputBegan:Connect(function(input: InputObject)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 then
 				module.setCursor(cursorId)
 				funcs.closeCursorChangeGui()

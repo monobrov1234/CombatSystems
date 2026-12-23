@@ -9,8 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
-local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local TurretClientFacade = require(TurretSystem.Platform.TurretClientFacade)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
@@ -30,9 +28,9 @@ local replicateReloadSoundRemote = CombatSystemsShared.TurretSystem.Events.Core.
 
 -- FINALS
 local log: Logger.SelfObject = Logger.new("TurretReloadController")
-local cleaner = ConnectionCleaner.new()
 
 -- STATE
+local reloadTasks: { thread } = {}
 local turretInfo: TurretFacade.TurretInfo?
 local turretState: TurretFacade.TurretStateInfo?
 local reloading = false
@@ -40,17 +38,13 @@ local reloadingCoax = false
 local reloadEndTime = 0
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared)
-	scope.listen(TurretViewEvents.TurretStateChanged, funcs.handleTurretStateChanged)
-	scope.listen(reloadRemote.OnClientEvent, funcs.handleReloadFinished)
-end
-
-function module.destroy()
-	cleaner:disconnectAll()
+	UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+	TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet)
+	TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared)
+	TurretViewEvents.TurretStateChanged:connect(funcs.handleTurretStateChanged)
+	reloadRemote.OnClientEvent:Connect(funcs.handleReloadFinished)
 end
 
 function module.isReloading()
@@ -71,7 +65,10 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo)
 end
 
 function funcs.handleTurretViewCleared()
-	cleaner:disconnectAll()
+	for _, reloadTask in reloadTasks do
+		if reloadTask ~= coroutine.running() then task.cancel(reloadTask) end
+	end
+	table.clear(reloadTasks)
 	turretInfo = nil
 	turretState = nil
 	reloading = false
@@ -138,7 +135,7 @@ function funcs.reloadTurret(usingMain: boolean)
 	TurretReloadEvents.ReloadStarted:fire(reloadDuration)
 	log:debug("Client reload timer started")
 
-	cleaner:add(task.delay(reloadDuration, function()
+	table.insert(reloadTasks, task.delay(reloadDuration, function()
 		reloadRemote:FireServer(usingMain)
 		log:debug("Server reload finished event called")
 	end))
@@ -160,7 +157,7 @@ function funcs.switchShells()
 	local reloadDuration: number = funcs.getReloadDuration()
 	TurretReloadEvents.ReloadStarted:fire(reloadDuration)
 
-	cleaner:add(task.delay(reloadDuration, function()
+	table.insert(reloadTasks, task.delay(reloadDuration, function()
 		switchShellsRemote:FireServer()
 	end))
 	reloadEndTime = os.clock() + reloadDuration

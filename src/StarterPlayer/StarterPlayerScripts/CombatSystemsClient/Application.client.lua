@@ -10,7 +10,6 @@ local shared = require(ReplicatedStorage.CombatSystemsShared.Components)
 local components = require(script.Parent.Components)
 
 -- SUBSCRIPTIONS
-script.Destroying:Connect(ApplicationService.shutdown)
 Players.PlayerRemoving:Connect(function(player)
 	if player == Players.LocalPlayer then ApplicationService.shutdown() end
 end)

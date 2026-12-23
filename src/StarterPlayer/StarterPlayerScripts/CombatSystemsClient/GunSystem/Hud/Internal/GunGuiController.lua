@@ -10,7 +10,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
@@ -30,7 +29,7 @@ type GunCursorGui = Frame & { ReloadBar: Frame }
 type ReloadBarFrame = Frame & { ReloadProgress: Frame }
 
 -- FINALS
-local cleaner = ConnectionCleaner.new()
+local gunCleaner = ConnectionCleaner.new()
 
 -- STATE
 local cursorGui: GunCursorGui
@@ -40,26 +39,24 @@ local gunInfo: GunFacade.GunInfo?
 local reloadBarClone: ReloadBarFrame?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped)
+		BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
+		BackpackEvents.SetGunState:connect(funcs.handleSetGunState)
+		GunReloadEvents.ReloadStarted:connect(funcs.handleReloadStarted)
+		GunFireEvents.FireGun:connect(funcs.handleFireGun)
+	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(_character: Model, scope: ApplicationService.Scope)
-	local playerGui = player:WaitForChild("PlayerGui")
+function funcs.handleCharacterAdded(_character: Model)
+	local playerGui = player.PlayerGui
 	local guiRoot = playerGui:WaitForChild("CombatSystemsGui") :: Instance
 	local gunSystemGui = guiRoot:WaitForChild("GunSystemGui") :: Instance
 	cursorGui = gunSystemGui:WaitForChild("GunCursorHud") :: GunCursorGui
 	hudGui = gunSystemGui:WaitForChild("GunHud") :: GunHudGui
-	scope.add(funcs.handleGunUnequipped)
-
-	-- SUBSCRIPTIONS
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped)
-	scope.listen(BackpackEvents.SetGunState, funcs.handleSetGunState)
-	scope.listen(GunReloadEvents.ReloadStarted, funcs.handleReloadStarted)
-	scope.listen(GunFireEvents.FireGun, funcs.handleFireGun)
 end
 
 function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)
@@ -75,7 +72,7 @@ function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)
 end
 
 function funcs.handleGunUnequipped()
-	cleaner:disconnectAll()
+	gunCleaner:disconnectAll()
 	hudGui.Enabled = false
 	if reloadBarClone then
 		reloadBarClone:Destroy()
@@ -118,7 +115,7 @@ function funcs.startReload(duration: number)
 
 	local startTime = os.clock()
 	local connection: RBXScriptConnection
-	connection = cleaner:add(RunService.PreSimulation:Connect(function()
+	connection = gunCleaner:add(RunService.PreSimulation:Connect(function()
 		local progress = math.clamp((os.clock() - startTime) / duration, 0, 1)
 		if progress < 1 then
 			barClone.Position = UDim2.new(0, mouse.X + inset.X, reloadBarMargin, mouse.Y + inset.Y)
@@ -128,7 +125,7 @@ function funcs.startReload(duration: number)
 		else
 			barClone:Destroy()
 			if (reloadBarClone :: any) == (barClone :: any) then reloadBarClone = nil end
-			cleaner:disconnect(connection)
+			gunCleaner:disconnect(connection)
 		end
 	end)) :: RBXScriptConnection
 end

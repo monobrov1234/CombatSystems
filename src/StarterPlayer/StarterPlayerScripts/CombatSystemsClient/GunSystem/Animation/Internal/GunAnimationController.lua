@@ -10,7 +10,6 @@ local UserInputService = game:GetService("UserInputService")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(CombatSystemsClient.Platform.CharacterFacade)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
 local GunClientFacade = require(GunSystem.Platform.GunClientFacade)
@@ -31,24 +30,22 @@ local sprintHold = false
 local patrol = false
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		RunService.Heartbeat:Connect(funcs.handleHumanoidMove)
+		UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+		BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped)
+		BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
+		GunFireEvents.FireGun:connect(funcs.handleFireGun)
+		GunReloadEvents.ReloadStarted:connect(funcs.handleReloadStarted)
+		MovementEvents.SprintStateChanged:connect(funcs.handleSprintStateChange)
+	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(character: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(character: Model)
 	humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	scope.add(funcs.handleGunUnequipped)
-
-	-- SUBSCRIPTIONS
-	scope.listen(RunService.Heartbeat, funcs.handleHumanoidMove)
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped)
-	scope.listen(GunFireEvents.FireGun, funcs.handleFireGun)
-	scope.listen(GunReloadEvents.ReloadStarted, funcs.handleReloadStarted)
-	scope.listen(MovementEvents.SprintStateChanged, funcs.handleSprintStateChange)
 end
 
 function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)

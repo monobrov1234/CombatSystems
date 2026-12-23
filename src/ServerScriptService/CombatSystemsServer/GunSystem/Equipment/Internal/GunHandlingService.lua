@@ -7,7 +7,6 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local GunStateEvents = require(ServerScriptService.CombatSystemsServer.GunSystem.Platform.Events.GunStateEvents)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -15,17 +14,11 @@ local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 -- FINALS
 local log: Logger.SelfObject = Logger.new("GunHandlingService")
 
--- STATE
-local lifetime: ApplicationService.Scope
-local equipped: { [Tool]: ApplicationService.Scope } = {}
-
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(GunStateEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(GunStateEvents.GunUnequipped, funcs.handleGunUnequipped)
+	GunStateEvents.GunEquipped:connect(funcs.handleGunEquipped)
+	GunStateEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
 end
 
 -- INTERNAL FUNCTIONS
@@ -36,20 +29,33 @@ function funcs.handleGunEquipped(player: Player, gunInfo: GunFacade.GunInfo)
 	if not humanoid then return end
 	local animator: Animator? = humanoid:FindFirstChildOfClass("Animator")
 	if not animator then return end
-	if equipped[gunInfo.Tool] then return end
-	local motor = GunFacade.attachToolMotor(humanoid, gunInfo.AnimPart)
-	if not motor then return end
+	local torso = (humanoid.RigType == Enum.HumanoidRigType.R6
+		and character:FindFirstChild("Torso")
+		or character:FindFirstChild("UpperTorso")) :: BasePart?
+	if not torso then return end
 
-	local session = lifetime.own(motor)
-	equipped[gunInfo.Tool] = session
-	session.add(function() equipped[gunInfo.Tool] = nil end)
+	local animPart = gunInfo.Tool:FindFirstChild("AnimPart") :: BasePart
+	local toolAnim = Instance.new("Motor6D")
+	toolAnim.Name = "toolAnim"
+	toolAnim.Part0 = torso
+	toolAnim.Part1 = animPart
+	toolAnim.Parent = torso
+
 	log:debug("Server gun equipped: {}", gunInfo.Tool.Name)
 end
 
 function funcs.handleGunUnequipped(player: Player, gunInfo: GunFacade.GunInfo)
-	local session = equipped[gunInfo.Tool]
-	if not session then return end
-	session.destroy()
+	local character = player.Character
+	if not character then return end
+	local humanoid = character:FindFirstChild("Humanoid") :: Humanoid?
+	if not humanoid then return end
+	local torso = humanoid.RigType == Enum.HumanoidRigType.R6 and character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+	if not torso then return end
+
+	local toolAnim = torso:FindFirstChild("toolAnim")
+	if not toolAnim then return end
+	toolAnim:Destroy()
+
 	log:debug("Server gun unequipped: {}", gunInfo.Tool.Name)
 end
 

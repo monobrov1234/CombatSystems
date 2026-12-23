@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionFacade = require(CombatSystemsShared.MunitionSystem.MunitionFacade)
 local MunitionRayHitInfo = require(CombatSystemsShared.MunitionSystem.Types.MunitionRayHitInfo)
@@ -35,18 +34,14 @@ local RAY_LIFETIME = 10
 local rayCache: { [string]: RayCacheInfo } = {}
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(fireMunitionBallisticRemote.OnServerEvent, funcs.handleFireMunitionBallistic)
-	scope.listen(verifyHitBallisticRemote.OnServerEvent, funcs.handleVerifyHitBallistic)
+	fireMunitionBallisticRemote.OnServerEvent:Connect(funcs.handleFireMunitionBallistic)
+	verifyHitBallisticRemote.OnServerEvent:Connect(funcs.handleVerifyHitBallistic)
 end
 
-function module.start(scope: ApplicationService.Scope)
-	scope.every(0.5, funcs.removeExpiredRays)
-end
-
-function module.destroy()
-	table.clear(rayCache)
+function module.start()
+	task.spawn(funcs.rayCacheGC)
 end
 
 -- INTERNAL FUNCTIONS
@@ -100,12 +95,20 @@ function funcs.handleVerifyHitBallistic(player: Player, rayId: string, hit: Muni
 	log:trace("Verify hit called for munition {} rayId {}", cached.Ray.MunitionConfig.MunitionName, rayId)
 end
 
-function funcs.removeExpiredRays()
-	local now = os.clock()
-	for rayId, info in pairs(rayCache) do
-		if now - info.CreationTime > RAY_LIFETIME then
-			rayCache[rayId] = nil
+function funcs.rayCacheGC()
+	while true do
+		local toDelete: { string } = {}
+		for rayID, rayInfo in pairs(rayCache) do
+			if os.clock() - rayInfo.CreationTime > RAY_LIFETIME then
+				table.insert(toDelete, rayID)
+			end
 		end
+
+		for _, rayID in ipairs(toDelete) do
+			rayCache[rayID] = nil
+		end
+
+		task.wait(0.5)
 	end
 end
 

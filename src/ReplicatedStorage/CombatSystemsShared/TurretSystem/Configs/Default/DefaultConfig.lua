@@ -1,4 +1,6 @@
 local assets = game:GetService("ReplicatedStorage").CombatSystemsShared.TurretSystem.Assets.Configs._Default
+local coaxName = "Tank 7.62mm"
+local coaxConfig = script.Parent.Parent.Coax[coaxName]
 
 export type AmmoStoreType = {
 	name: string,
@@ -85,30 +87,7 @@ return {
 		-- Whether a coaxial machine gun is available
 		EnableCoax = false,
 		-- Configuration module for the coaxial weapon
-		CoaxConfig = {
-			FirerateRPM = 650,
-			ReloadDuration = 3,
-			ClipSize = 100,
-			AmmoSize = 500,
-			AmmoType = "7.62mm AP",
-			AmmoIconId = nil :: number?,
-			SpreadConfig = {
-				Yaw = 0.4,
-				Pitch = 0.4,
-			},
-			RecoilConfig = {
-				Yaw = 0,
-				Pitch = 0,
-				Strength = 0,
-				LerpTime = 0,
-			},
-			DecorConfig = {
-				SoundsConfig = {
-					FireSound = nil :: Sound?,
-					ReloadSound = nil :: Sound?,
-				},
-			},
-		},
+		CoaxConfig = require(coaxConfig),
 	},
 
 	ZoomConfig = {

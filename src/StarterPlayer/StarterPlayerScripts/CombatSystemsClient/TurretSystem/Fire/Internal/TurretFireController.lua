@@ -11,7 +11,6 @@ local UserInputService = game:GetService("UserInputService")
 local CombatSystemsClient = script.Parent.Parent.Parent.Parent
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local TurretSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local MunitionClientFacade = require(CombatSystemsClient.MunitionSystem.Platform.MunitionClientFacade)
 local RecoilUtil = require(CombatSystemsShared.Utils.CameraRecoilUtil)
@@ -29,7 +28,7 @@ local TurretFireEvents = require(script.Parent.Parent.Events.TurretFireEvents)
 local player = Players.LocalPlayer :: Player
 
 -- FINALS
-local cleaner = ConnectionCleaner.new()
+local viewCleaner = ConnectionCleaner.new()
 
 -- STATE
 local recoilUtil = RecoilUtil.new()
@@ -41,23 +40,18 @@ local lastShootTime = 0
 local lastShootTimeCoax = 0
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(UserInputService.InputEnded, funcs.handleInputEnded)
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet)
-	scope.listen(TurretViewEvents.TurretStateChanged, funcs.handleTurretStateChanged)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared)
-	scope.listen(TurretReloadEvents.GunSwitched, funcs.handleGunSwitch)
+	UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+	UserInputService.InputEnded:Connect(funcs.handleInputEnded)
+	TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet)
+	TurretViewEvents.TurretStateChanged:connect(funcs.handleTurretStateChanged)
+	TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared)
+	TurretReloadEvents.GunSwitched:connect(funcs.handleGunSwitch)
 end
 
-function module.start(scope: ApplicationService.Scope)
+function module.start()
 	recoilUtil:Start()
-end
-
-function module.destroy()
-	recoilUtil:Destroy()
-	cleaner:disconnectAll()
 end
 
 -- INTERNAL FUNCTIONS
@@ -66,7 +60,7 @@ function funcs.handleTurretViewSet(newTurretInfo: TurretFacade.TurretInfo, custo
 end
 
 function funcs.handleTurretViewCleared()
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
 
 	funcs.stopAutoFire()
 	lastShootTime = 0
@@ -102,14 +96,14 @@ end
 
 function funcs.startAutoFire()
 	if isFiring then return end
-	if (TurretClientFacade.getCurrentClipSize() or 0) <= 0 then return end
+	if (TurretClientFacade.getCurrentClipSize() :: number) <= 0 then return end
 	isFiring = true
-	autoFireConnection = cleaner:add(RunService.Heartbeat:Connect(funcs.fireTurret)) :: RBXScriptConnection
+	autoFireConnection = viewCleaner:add(RunService.Heartbeat:Connect(funcs.fireTurret)) :: RBXScriptConnection
 end
 
 function funcs.stopAutoFire()
 	if autoFireConnection then
-		cleaner:disconnect(autoFireConnection)
+		viewCleaner:disconnect(autoFireConnection)
 		autoFireConnection = nil
 	end
 	isFiring = false
@@ -119,7 +113,7 @@ function funcs.fireTurret()
 	local state = turretState
 	if not turretInfo or not state then return end
 	if not player.Character or (not player.Character:FindFirstChild("Right Arm") and not player.Character:FindFirstChild("Left Arm")) then return end
-	if (TurretClientFacade.getCurrentClipSize() or 0) <= 0 then return end
+	if (TurretClientFacade.getCurrentClipSize() :: number) <= 0 then return end
 	if state.UsingMainGun and TurretReloadFacade.isReloading() then return end
 	if not state.UsingMainGun and TurretReloadFacade.isReloadingCoax() then return end
 
@@ -152,21 +146,21 @@ function funcs.fireTurret()
 	TurretClientFacade.setClipSize(currentClipSize - 1)
 	funcs.setLastShootTime(os.clock())
 
-	local recoilConfig = state.UsingMainGun and turretInfo.TurretConfig.GunConfig.RecoilConfig
+	local recoilConfig = (turretState :: TurretFacade.TurretStateInfo).UsingMainGun and turretInfo.TurretConfig.GunConfig.RecoilConfig
 		or turretInfo.TurretConfig.GunConfig.CoaxConfig.RecoilConfig
 	recoilUtil:Kick(recoilConfig.Pitch, recoilConfig.Yaw, nil, recoilConfig.Strength, recoilConfig.LerpTime)
 
-	TurretSoundFacade.play(state.UsingMainGun and "Fire" or "FireCoax", firingPart)
+	TurretSoundFacade.play((turretState :: TurretFacade.TurretStateInfo).UsingMainGun and "Fire" or "FireCoax", firingPart)
 	TurretFireEvents.TurretFired:fire()
 end
 
 function funcs.reset()
-	cleaner:disconnectAll()
+	viewCleaner:disconnectAll()
 	isFiring = false
 	lastShootTime = 0
 	lastShootTimeCoax = 0
 	if autoFireConnection then
-		cleaner:disconnect(autoFireConnection)
+		viewCleaner:disconnect(autoFireConnection)
 		autoFireConnection = nil
 	end
 end

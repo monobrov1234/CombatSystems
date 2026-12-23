@@ -8,9 +8,9 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local PlayerFacade = require(ServerScriptService.CombatSystemsServer.Platform.PlayerFacade)
 local PlayerTeamCheckUtil = require(CombatSystemsShared.Utils.PlayerTeamCheckUtil)
+local RigUtil = require(ServerScriptService.CombatSystemsServer.Platform.RigUtil)
 local VehicleFacade = require(CombatSystemsShared.VehicleSystem.VehicleFacade)
 local VehicleSpawnerConfig = require(CombatSystemsShared.VehicleSystem.VehicleSpawnerConfig)
 local VehicleSystemConfig = require(CombatSystemsShared.VehicleSystem.VehicleSystemConfig)
@@ -23,23 +23,16 @@ local openGuiRemote: RemoteEvent = CombatSystemsShared.VehicleSystem.Events.Spaw
 local useSpawnerRemote: RemoteEvent = CombatSystemsShared.VehicleSystem.Events.SpawnerService.ClientToServer.UseSpawner
 
 -- STATE
-local lifetime: ApplicationService.Scope
-local spawnerDelayMap = {} :: { [BasePart]: number }
+local cooldowns = {} :: { [BasePart]: { Started: number, Timer: thread } }
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(useSpawnerRemote.OnServerEvent, funcs.handleUseSpawner)
+	useSpawnerRemote.OnServerEvent:Connect(funcs.handleUseSpawner)
 end
 
-function module.start(scope: ApplicationService.Scope)
+function module.start()
 	funcs.rigAllSpawners()
-end
-
-function module.destroy()
-	table.clear(spawnerDelayMap)
 end
 
 -- INTERNAL FUNCTIONS
@@ -103,12 +96,16 @@ function funcs.handleUseSpawner(player: Player, spawner: BasePart, vehicleName: 
 	end
 
 	VehicleSpawnService.requestSpawn(vehicleModel, spawnCFrame)
+	if not spawner.Parent then return end
 
-	spawnerDelayMap[spawner] = os.clock()
+	local previous = cooldowns[spawner]
+	if previous then task.cancel(previous.Timer) end
 	spawner.Color = config.DisabledColor
-	lifetime.delay(config.Delay, function()
-		spawner.Color = config.EnabledColor :: Color3
+	local timer = task.delay(config.Delay, function()
+		cooldowns[spawner] = nil
+		if spawner.Parent then spawner.Color = config.EnabledColor :: Color3 end
 	end)
+	cooldowns[spawner] = { Started = os.clock(), Timer = timer }
 end
 
 function funcs.rigAllSpawners()
@@ -116,12 +113,12 @@ function funcs.rigAllSpawners()
 		assert(spawner:IsA("BasePart"))
 
 		local config = VehicleFacade.parseSpawnerConfig(spawner)
-		local prompt: ProximityPrompt = VehicleSystemConfig.BasePrompt:Clone()
+		local prompt: ProximityPrompt = RigUtil.createPrompt(spawner, VehicleSystemConfig.BasePrompt, "Open menu")
 		prompt.ObjectText = spawner.Name
-		prompt.ActionText = "Open menu"
 		prompt.HoldDuration = VehicleSpawnerConfig.PromptDuration
-		local promptScope = lifetime.own(prompt)
-		promptScope.listen(prompt.Triggered, function(player: Player)
+
+		-- SUBSCRIPTIONS
+		prompt.Triggered:Connect(function(player: Player)
 			funcs.handleSpawnerTriggered(player, spawner, config)
 		end)
 		prompt.Parent = spawner
@@ -135,9 +132,8 @@ function funcs.checkPlayer(player: Player, config: VehicleFacade.SpawnerConfig):
 end
 
 function funcs.checkSpawnerOnCooldown(spawner: BasePart, config: VehicleFacade.SpawnerConfig): boolean
-	local lastSpawnTime: number? = spawnerDelayMap[spawner]
-	if not lastSpawnTime then return false end
-	return os.clock() - lastSpawnTime < config.Delay
+	local cooldown = cooldowns[spawner]
+	return cooldown ~= nil and os.clock() - cooldown.Started < config.Delay
 end
 
 return module

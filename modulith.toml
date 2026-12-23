@@ -6,9 +6,10 @@ registries = [
 ]
 
 [dynamic]
+"ReplicatedStorage/CombatSystemsShared/TurretSystem/Configs/Default/DefaultConfig.lua" = ["coaxConfig"]
 "ReplicatedStorage/CombatSystemsShared/ApplicationService.lua" = ["source", "manifest"]
 "ReplicatedStorage/CombatSystemsShared/GunSystem/Internal/GunConfigService.lua" = ["config"]
 "ReplicatedStorage/CombatSystemsShared/MunitionSystem/Internal/MunitionConfigService.lua" = ["config"]
-"ReplicatedStorage/CombatSystemsShared/TurretSystem/Internal/TurretConfigService.lua" = ["config", "coaxConfig"]
+"ReplicatedStorage/CombatSystemsShared/TurretSystem/Internal/TurretConfigService.lua" = ["config"]
 "ReplicatedStorage/CombatSystemsShared/VehicleSystem/Internal/VehicleConfigService.lua" = ["child", "descendant"]
 "ReplicatedStorage/CombatSystemsShared/VehicleSystem/Internal/VehicleSpawnerConfigService.lua" = ["configModule"]

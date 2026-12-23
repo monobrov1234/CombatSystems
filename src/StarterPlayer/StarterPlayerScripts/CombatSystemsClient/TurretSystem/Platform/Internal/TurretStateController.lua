@@ -7,7 +7,6 @@ local funcs = {}
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local MunitionSystemConfig = require(CombatSystemsShared.MunitionSystem.MunitionSystemConfig)
 local Signal = require(CombatSystemsShared.Utils.Signal)
 local TurretFacade = require(CombatSystemsShared.TurretSystem.TurretFacade)
@@ -24,11 +23,11 @@ local turretState: TurretFacade.TurretStateInfo?
 local fireRaycastParams: RaycastParams?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(TurretViewEvents.TurretViewSet, funcs.handleTurretViewSet, Signal.Priority.HIGH)
-	scope.listen(TurretViewEvents.TurretStateChanged, funcs.handleTurretStateChanged, Signal.Priority.HIGH)
-	scope.listen(TurretViewEvents.TurretViewCleared, funcs.handleTurretViewCleared, Signal.Priority.HIGH)
+	TurretViewEvents.TurretViewSet:connect(funcs.handleTurretViewSet, Signal.Priority.HIGH)
+	TurretViewEvents.TurretStateChanged:connect(funcs.handleTurretStateChanged, Signal.Priority.HIGH)
+	TurretViewEvents.TurretViewCleared:connect(funcs.handleTurretViewCleared, Signal.Priority.HIGH)
 end
 
 function module.getCurrentRaycastParams(): RaycastParams?

@@ -5,7 +5,6 @@ local funcs = {}
 
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local Logger = require(ReplicatedStorage.CombatSystemsShared.Utils.LoggerUtil)
 
 -- ROBLOX OBJECTS
@@ -16,18 +15,16 @@ local portedVehiclesFolder = workspace:FindFirstChild("TrekVehiclesPorted") :: F
 local log: Logger.SelfObject = Logger.new("TREKToCombatSystems")
 
 -- PUBLIC API
-function module.start(scope: ApplicationService.Scope)
+function module.start()
 	if not game:GetService("RunService"):IsStudio() then return end
 	if not trekVehiclesFolder or not trekVehiclesFolder:IsA("Folder") or not portedVehiclesFolder or not portedVehiclesFolder:IsA("Folder") then return end
-	scope.spawn(function()
+	task.delay(2, function()
 		funcs.start(trekVehiclesFolder :: Folder, portedVehiclesFolder :: Folder)
 	end)
 end
 
 -- INTERNAL FUNCTIONS
 function funcs.start(source: Folder, destination: Folder)
-	task.wait(2)
-
 	for _, vehicle: Instance in ipairs(source:GetChildren()) do
 		if not vehicle:IsA("Model") then continue end
 		if not funcs.stripTVehicle(vehicle) then continue end

@@ -4,5 +4,6 @@ allowedDependencies = [
 	"shared.munition :: types",
 	"shared.munition.destructible",
 	"shared.platform",
+	"shared.platform :: util",
 	"shared.vehicle",
 ]

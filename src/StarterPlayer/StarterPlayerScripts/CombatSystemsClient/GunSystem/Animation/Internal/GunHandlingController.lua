@@ -9,7 +9,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
 local GunClientFacade = require(GunSystem.Platform.GunClientFacade)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
@@ -23,16 +22,13 @@ local player = Players.LocalPlayer :: Player
 local log: Logger.SelfObject = Logger.new("GunHandlingController")
 
 -- STATE
-local lifetime: ApplicationService.Scope
-local equipped: ApplicationService.Scope?
+local toolAnim: Motor6D?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped, Signal.Priority.HIGH)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped, Signal.Priority.HIGH)
+	BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped, Signal.Priority.HIGH)
+	BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped, Signal.Priority.HIGH)
 end
 
 -- INTERNAL FUNCTIONS
@@ -42,34 +38,38 @@ function funcs.handleGunEquipped(gunInfo: GunFacade.GunInfo)
 	local humanoid: Humanoid? = character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then return end
 
-	if equipped then equipped.destroy() end
-	local motor = GunFacade.attachToolMotor(humanoid, gunInfo.AnimPart)
-	if not motor then
+	local torso = (humanoid.RigType == Enum.HumanoidRigType.R6
+		and character:FindFirstChild("Torso")
+		or character:FindFirstChild("UpperTorso")) :: BasePart?
+	if torso then
+		toolAnim = Instance.new("Motor6D")
+		assert(toolAnim)
+		toolAnim.Name = "toolAnim"
+		toolAnim.Part0 = torso
+		toolAnim.Part1 = gunInfo.AnimPart
+		toolAnim.Parent = torso
+
+		toolAnim.C0 = CFrame.new(0, 500, 0)
+
+		-- SUBSCRIPTIONS
+		RunService.Heartbeat:Once(function()
+			(toolAnim :: Motor6D).C0 = CFrame.new(0, 0, 0)
+		end)
+	else
 		log:warn("Character torso not found!")
-		return
 	end
-
-	local session = lifetime.own(motor)
-	equipped = session
-	session.add(function() equipped = nil end)
-	motor.C0 = CFrame.new(0, 500, 0)
-
-	-- SUBSCRIPTIONS
-	session.add(RunService.Heartbeat:Once(function()
-		motor.C0 = CFrame.new()
-	end))
 end
 
 function funcs.handleGunUnequipped(gunInfo: GunFacade.GunInfo)
 	local loadedAnims = GunClientFacade.getLoadedAnimsFor(gunInfo.Tool)
-	assert(loadedAnims) -- should not happen
+	assert(loadedAnims)
 	for _: Animation, track: AnimationTrack in pairs(loadedAnims) do
 		if track.IsPlaying then
 			track:Stop()
 		end
 	end
 
-	if equipped then equipped.destroy() end
+	if toolAnim then toolAnim:Destroy() end
 end
 
 return module

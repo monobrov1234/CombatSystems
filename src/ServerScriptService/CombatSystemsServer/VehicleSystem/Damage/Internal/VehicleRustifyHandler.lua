@@ -7,7 +7,7 @@ local funcs = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local DObjectHitEvents = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Destructible.Events.DObjectHitEvents)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local MunitionRayHitInfo = require(CombatSystemsShared.MunitionSystem.Types.MunitionRayHitInfo)
@@ -28,19 +28,12 @@ local RUST_COLOR = Color3.fromRGB(0, 0, 0)
 local RUST_MATERIAL = Enum.Material.CorrodedMetal
 
 -- STATE
-local lifetime: ApplicationService.Scope
 local cacheMap = {} :: { [Model]: CacheData }
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(DObjectHitEvents.ObjectHit, funcs.handleHit)
-end
-
-function module.destroy()
-	table.clear(cacheMap)
+	DObjectHitEvents.ObjectHit:connect(funcs.handleHit)
 end
 
 -- INTERNAL FUNCTIONS
@@ -61,12 +54,15 @@ function funcs.handleHit(ray: MunitionServerFacade.RayInfo, rayHit: MunitionRayH
 		}
 		cacheMap[vehicle] = cacheData
 
-		lifetime.child(vehicle).listen(vehicle.AncestryChanged, function(oldParent: Instance, newParent: Instance?)
-			if not newParent then
-				cacheMap[vehicle] = nil
-				log:debug("Removed vehicle from rust cache: {}", vehicle.Name)
-			end
-		end)
+		local vehicleCleaner = ConnectionCleaner.new()
+		local function removeVehicle()
+			vehicleCleaner:destroy()
+			cacheMap[vehicle] = nil
+		end
+		vehicleCleaner:add(vehicle.Destroying:Connect(removeVehicle))
+		vehicleCleaner:add(vehicle.AncestryChanged:Connect(function(_, newParent)
+			if not newParent then removeVehicle() end
+		end))
 
 		log:debug("Cached vehicle in rust cache: {}", vehicle.Name)
 	end

@@ -8,7 +8,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local TurretServerFacade = require(ServerScriptService.CombatSystemsServer.TurretSystem.Platform.TurretServerFacade)
 
@@ -23,12 +22,12 @@ local replicateReloadSoundRemote = CombatSystemsShared.TurretSystem.Events.Core.
 local log: Logger.SelfObject = Logger.new("TurretReloadService")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(reloadRemote.OnServerEvent, funcs.handleReloadTurret)
-	scope.listen(switchShellsRemote.OnServerEvent, funcs.handleSwitchShells)
-	scope.listen(switchGunRemote.OnServerEvent, funcs.handleSwitchGun)
-	scope.listen(replicateReloadSoundRemote.OnServerEvent, funcs.handleReplicateReloadSound)
+	reloadRemote.OnServerEvent:Connect(funcs.handleReloadTurret)
+	switchShellsRemote.OnServerEvent:Connect(funcs.handleSwitchShells)
+	switchGunRemote.OnServerEvent:Connect(funcs.handleSwitchGun)
+	replicateReloadSoundRemote.OnServerEvent:Connect(funcs.handleReplicateReloadSound)
 end
 
 -- INTERNAL FUNCTIONS

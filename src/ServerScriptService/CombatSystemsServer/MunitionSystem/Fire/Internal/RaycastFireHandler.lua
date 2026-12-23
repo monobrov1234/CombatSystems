@@ -6,7 +6,6 @@ local funcs = {}
 -- IMPORTS
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local Logger = require(ReplicatedStorage.CombatSystemsShared.Utils.LoggerUtil)
 local MunitionServerFacade = require(ServerScriptService.CombatSystemsServer.MunitionSystem.Platform.MunitionServerFacade)
 
@@ -17,9 +16,9 @@ local ServerFireEvents = require(script.Parent.Parent.Events.ServerFireEvents)
 local _log: Logger.SelfObject = Logger.new("RaycastFireHandlerServer")
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(ServerFireEvents.PreFire, funcs.handlePreFire)
+	ServerFireEvents.PreFire:connect(funcs.handlePreFire)
 end
 
 -- INTERNAL FUNCTIONS

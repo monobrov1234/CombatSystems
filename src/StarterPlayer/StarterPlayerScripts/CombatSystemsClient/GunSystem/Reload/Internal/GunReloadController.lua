@@ -9,9 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
 local GunSystem = script.Parent.Parent.Parent
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local BackpackEvents = require(GunSystem.Platform.Events.BackpackEvents)
-local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local GunClientFacade = require(GunSystem.Platform.GunClientFacade)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local GunSystemConfig = require(CombatSystemsShared.GunSystem.GunSystemConfig)
@@ -28,23 +26,19 @@ local replicateReloadRemote = CombatSystemsShared.GunSystem.Events.Core.Replicat
 
 -- FINALS
 local log: Logger.SelfObject = Logger.new("GunReloadController")
-local cleaner = ConnectionCleaner.new()
 
 -- STATE
+local reloadTask: thread?
 local gunInfo: GunFacade.GunInfo?
 local reloading = false
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(UserInputService.InputBegan, funcs.handleInputBegan)
-	scope.listen(BackpackEvents.GunEquipped, funcs.handleGunEquipped)
-	scope.listen(BackpackEvents.GunUnequipped, funcs.handleGunUnequipped)
-	scope.listen(replicateReloadRemote.OnClientEvent, funcs.handleReplicateReload)
-end
-
-function module.destroy()
-	cleaner:disconnectAll()
+	UserInputService.InputBegan:Connect(funcs.handleInputBegan)
+	BackpackEvents.GunEquipped:connect(funcs.handleGunEquipped)
+	BackpackEvents.GunUnequipped:connect(funcs.handleGunUnequipped)
+	replicateReloadRemote.OnClientEvent:Connect(funcs.handleReplicateReload)
 end
 
 function module.tryReloadGun()
@@ -63,14 +57,14 @@ function module.tryReloadGun()
 	assert(reloadAnim, "No reload anim for gun " .. gunInfo.Tool.Name)
 	reloadAnim:Play()
 
-	local tool = gunInfo.Tool
-	cleaner:add(task.delay(gunInfo.Config.ReloadDuration, function()
-		reloadRemote:FireServer(tool)
+	reloadTask = task.delay(gunInfo.Config.ReloadDuration, function()
+		reloadTask = nil
+		reloadRemote:FireServer((gunInfo :: GunFacade.GunInfo).Tool)
 		reloadAnim:Stop()
 		reloading = false
 		state.Dirty = true
 		log:debug("Reload finished")
-	end))
+	end)
 
 	SoundUtil.play("Reload", gunInfo.AnimPart)
 	replicateReloadRemote:FireServer()
@@ -89,7 +83,8 @@ function funcs.handleGunEquipped(newGunInfo: GunFacade.GunInfo)
 end
 
 function funcs.handleGunUnequipped()
-	cleaner:disconnectAll()
+	if reloadTask then task.cancel(reloadTask) end
+	reloadTask = nil
 	reloading = false
 	gunInfo = nil
 end

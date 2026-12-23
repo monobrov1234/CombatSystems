@@ -7,7 +7,6 @@ local funcs = {}
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
 local CharacterFacade = require(script.Parent.Parent.Parent.Parent.Platform.CharacterFacade)
 local GunFacade = require(CombatSystemsShared.GunSystem.GunFacade)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
@@ -31,16 +30,17 @@ export type GunState = { -- global gun state object, containing fields that serv
 local log: Logger.SelfObject = Logger.new("GunBackpackController")
 
 -- STATE
-local lifetime: ApplicationService.Scope
 local animator: Animator
 local stateTable: { [Tool]: GunState } = {}
 local loadedAnims: { [Tool]: { [Animation]: AnimationTrack } } = {}
 local equippedGun: GunFacade.GunInfo?
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	CharacterFacade.observe(scope, funcs.handleCharacterAdded)
+	CharacterFacade.onSpawn(funcs.handleCharacterAdded, function()
+		setStateRemote.OnClientEvent:Connect(funcs.handleSetGunState)
+	end)
 end
 
 function module.getStateFor(gunTool: Tool): GunState?
@@ -48,10 +48,9 @@ function module.getStateFor(gunTool: Tool): GunState?
 end
 
 function module.resolveAnim(gunTool: Tool, anim: Instance?): AnimationTrack?
-	if not anim or not anim:IsA("Animation") then return nil end
 	local anims = module.getLoadedAnimsFor(gunTool)
 	if anims then
-		return anims[anim]
+		return anims[anim :: Animation]
 	else return nil end
 end
 
@@ -64,50 +63,42 @@ function module.getEquippedGun(): GunFacade.GunInfo?
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleCharacterAdded(character: Model, scope: ApplicationService.Scope)
+function funcs.handleCharacterAdded(character: Model)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	animator = humanoid:WaitForChild("Animator") :: Animator
-	lifetime = scope
-
-	-- SUBSCRIPTIONS
-	scope.listen(setStateRemote.OnClientEvent, funcs.handleSetGunState)
-	funcs.hookBackpack(player:WaitForChild("Backpack") :: Backpack)
+	funcs.hookBackpack(player.Backpack)
 end
 
 function funcs.handleGunAdded(gunTool: Tool)
 	if not gunTool:IsA("Tool") then return end
 	if not GunFacade.validateGun(gunTool) then return end
 	local state = stateTable[gunTool]
-	if state then return end -- gun already registered
+	if state then return end
 
 	local gunInfo: GunFacade.GunInfo = GunFacade.parseGunInfo(gunTool)
-	local toolScope = lifetime.child(gunTool)
-	toolScope.add(function()
-		funcs.handleGunRemoved(gunInfo)
-	end)
 
 	-- SUBSCRIPTIONS
-	toolScope.listen(gunTool.AncestryChanged, function(child: Instance, newParent: Instance?)
+	gunTool.AncestryChanged:Connect(function(child: Instance, newParent: Instance?)
 		if child ~= gunTool then return end
-		if newParent and newParent == player.Character then
+		if newParent == player.Character then
 			BackpackEvents.GunEquipped:fire(gunInfo)
 			equippedGun = gunInfo
 		else
 			if equippedGun and equippedGun.Tool == gunTool then
 				BackpackEvents.GunUnequipped:fire(gunInfo)
-				stateTable[gunTool].Dirty = false -- to prevent desync where dirty will be true forever
+				stateTable[gunTool].Dirty = false
 				equippedGun = nil
 			end
 
-			if not newParent or newParent ~= player:FindFirstChildOfClass("Backpack") then
-				toolScope.destroy()
+			if newParent ~= player.Backpack then
+				funcs.handleGunRemoved(gunInfo)
 			end
 		end
 	end)
 
 	loadedAnims[gunTool] = {}
-	for _, anim in ipairs(gunInfo.Config.DecorConfig.AnimationsFolder:GetChildren()) do
-		if not anim:IsA("Animation") then continue end
+	for _, child in ipairs(gunInfo.Config.DecorConfig.AnimationsFolder:GetChildren()) do
+		local anim = child :: Animation
 		local track = animator:LoadAnimation(anim)
 		track.Priority = Enum.AnimationPriority.Action
 		loadedAnims[gunTool][anim] = track
@@ -126,10 +117,6 @@ function funcs.handleGunAdded(gunTool: Tool)
 end
 
 function funcs.handleGunRemoved(gunInfo: GunFacade.GunInfo)
-	if equippedGun and equippedGun.Tool == gunInfo.Tool then
-		BackpackEvents.GunUnequipped:fire(gunInfo)
-		equippedGun = nil
-	end
 	for _, track in pairs(loadedAnims[gunInfo.Tool]) do
 		track:Destroy()
 	end
@@ -153,7 +140,8 @@ function funcs.hookBackpack(backpack: Backpack)
 		funcs.handleGunAdded(tool)
 	end
 
-	lifetime.child(backpack).listen(backpack.ChildAdded, function(child: Instance)
+	-- SUBSCRIPTIONS
+	backpack.ChildAdded:Connect(function(child: Instance)
 		if not child:IsA("Tool") then return end
 		funcs.handleGunAdded(child)
 	end)

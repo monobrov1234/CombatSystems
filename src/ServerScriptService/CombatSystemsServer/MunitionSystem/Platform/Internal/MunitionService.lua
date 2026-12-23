@@ -21,10 +21,6 @@ local _log: Logger.SelfObject = Logger.new("MunitionService")
 local validatorPipeline = {} :: { ValidatorCallback }
 
 -- PUBLIC API
-function module.destroy()
-	table.clear(validatorPipeline)
-end
-
 function module.processMunitionFire(ray: RayTypeService.RayInfo)
 	MunitionEvents.FireMunition:fire(ray)
 end
@@ -53,10 +49,6 @@ end
 
 function module.registerFireValidator(validator: ValidatorCallback)
 	table.insert(validatorPipeline, validator)
-	return function()
-		local index = table.find(validatorPipeline, validator)
-		if index then table.remove(validatorPipeline, index) end
-	end
 end
 
 return module

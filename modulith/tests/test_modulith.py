@@ -99,7 +99,7 @@ class ModulithTest(unittest.TestCase):
     def test_indexed_calls_and_one_shot_subscriptions(self):
         put(self.source, 'local handlers = {}\nhandlers["callback"]()\nhandlers[script.Name]()\nreturn {}')
         check([self.root], False)
-        for subscription in ("game.Event:Once(handler)", "scope.listen(game.Event, handler)"):
+        for subscription in ("game.Event:Once(handler)", "cleaner:add(game.Event:Connect(handler))"):
             put(self.source, subscription + "\nreturn {}")
             self.assertError("register subscriptions")
 
@@ -181,17 +181,23 @@ return events""",
 
     def test_regular_event_handlers_do_not_register_components(self):
         put(
-            self.source, "local module = {}\nfunction module.onCharacter(character, scope) end\nreturn module"
+            self.source, "local module = {}\nfunction module.onCharacter(character, cleaner) end\nreturn module"
         )
         analysis = check([self.root], False)
         self.assertFalse(any(analysis.components.values()))
+
+    def test_component_hooks_take_no_arguments(self):
+        for hook in ("init", "start", "destroy"):
+            with self.subTest(hook=hook):
+                put(self.source, f"local module = {{}}\nfunction module.{hook}(cleaner) end\nreturn module")
+                self.assertError(f"module.{hook}() takes no arguments")
 
     def test_registration_order_and_stale_manifests(self):
         put(
             self.a / "Internal/Observer.lua",
             """local module = {}
 local api = require(script.Parent.Parent.Parent.B.Public)
-function module.init(scope) end
+function module.init() end
 return module""",
         )
         put(self.b / "Internal/Service.lua", "local module = {}\nfunction module.start() end\nreturn module")

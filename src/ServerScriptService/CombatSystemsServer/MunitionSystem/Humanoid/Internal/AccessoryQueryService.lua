@@ -4,28 +4,30 @@ local module = {}
 local funcs = {}
 
 -- IMPORTS
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
-local PlayerFacade = require(ServerScriptService.CombatSystemsServer.Platform.PlayerFacade)
+local Players = game:GetService("Players")
 
 -- PUBLIC API
-function module.start(scope: ApplicationService.Scope)
-	PlayerFacade.observePlayers(scope, function(player, playerScope)
-		-- SUBSCRIPTIONS
-		playerScope.listen(player.CharacterAppearanceLoaded, funcs.handleAppearanceLoaded)
-		if player.Character and player:HasAppearanceLoaded() then
-			funcs.handleAppearanceLoaded(player.Character)
-		end
+function module.init()
+	-- SUBSCRIPTIONS
+	Players.PlayerAdded:Connect(function(player: Player)
+		if player.Character ~= nil then funcs.handleCharacterAdded(player.Character) end
+		player.CharacterAdded:Connect(funcs.handleCharacterAdded)
 	end)
 end
 
 -- INTERNAL FUNCTIONS
-function funcs.handleAppearanceLoaded(character: Model)
-	for _, child in ipairs(character:GetChildren()) do
-		if not child:IsA("Accessory") then continue end
-		local handle = child:FindFirstChild("Handle")
-		if handle and handle:IsA("BasePart") then handle.CanQuery = false end
+function funcs.handleCharacterAdded(character: Model)
+	local player: Player? = Players:GetPlayerFromCharacter(character)
+	if not player then return end
+	repeat task.wait() until player:HasAppearanceLoaded()
+
+	for _, child in pairs(character:GetChildren()) do
+		if child:IsA("Accessory") then
+			local hnd: Instance? = child:FindFirstChild("Handle")
+			if hnd and hnd:IsA("BasePart") then
+				hnd.CanQuery = false
+			end
+		end
 	end
 end
 

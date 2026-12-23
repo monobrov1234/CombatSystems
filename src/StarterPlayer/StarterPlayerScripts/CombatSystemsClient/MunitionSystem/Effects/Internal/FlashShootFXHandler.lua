@@ -3,9 +3,7 @@
 local module = {}
 
 -- IMPORTS
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MunitionSystem = script.Parent.Parent.Parent
-local ApplicationService = require(ReplicatedStorage.CombatSystemsShared.ApplicationService)
 local MunitionClientFacade = require(MunitionSystem.Platform.MunitionClientFacade)
 local MunitionEvents = require(MunitionSystem.Platform.Events.MunitionEvents)
 
@@ -13,9 +11,9 @@ local MunitionEvents = require(MunitionSystem.Platform.Events.MunitionEvents)
 local muzzleFlashRays = {} :: { [BasePart]: boolean }
 
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(MunitionEvents.RayFired, function(ray: MunitionClientFacade.RayInfo)
+	MunitionEvents.RayFired:connect(function(ray: MunitionClientFacade.RayInfo)
 		if not ray.Origin then return end
 
 		local origin = ray.Origin
@@ -35,17 +33,16 @@ function module.init(scope: ApplicationService.Scope)
 		end
 
 		if muzzleFlashRays[origin] then return end
-		local light = origin:FindFirstChild("Light")
-		if not light or not light:IsA("Light") then return end
-
-		local flash = scope.child(light)
 		muzzleFlashRays[origin] = true
-		light.Enabled = true
-		flash.add(function()
-			light.Enabled = false
-			muzzleFlashRays[origin] = nil
-		end)
-		flash.delay(0.1, flash.destroy)
+
+		local light = origin:FindFirstChild("Light") :: Light?
+		if light then
+			light.Enabled = true
+			task.delay(0.1, function()
+				if light then light.Enabled = false end
+				muzzleFlashRays[origin] = nil
+			end)
+		end
 	end)
 end
 

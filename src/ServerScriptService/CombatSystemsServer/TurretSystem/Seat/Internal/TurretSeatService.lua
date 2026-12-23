@@ -8,7 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 local CombatSystemsShared = ReplicatedStorage.CombatSystemsShared
-local ApplicationService = require(CombatSystemsShared.ApplicationService)
+local ConnectionCleaner = require(CombatSystemsShared.Utils.ConnectionCleaner)
 local Logger = require(CombatSystemsShared.Utils.LoggerUtil)
 local PlayerFacade = require(ServerScriptService.CombatSystemsServer.Platform.PlayerFacade)
 local PlayerTeamCheckUtil = require(CombatSystemsShared.Utils.PlayerTeamCheckUtil)
@@ -19,15 +19,10 @@ local VehicleSystemConfig = require(CombatSystemsShared.VehicleSystem.VehicleSys
 -- FINALS
 local log: Logger.SelfObject = Logger.new("TurretSeatService")
 
--- STATE
-local lifetime: ApplicationService.Scope
-
 -- PUBLIC API
-function module.init(scope: ApplicationService.Scope)
-	lifetime = scope
-
+function module.init()
 	-- SUBSCRIPTIONS
-	scope.listen(TurretRigEvents.SeatPromptTriggered, funcs.handleSeatPromptTriggered)
+	TurretRigEvents.SeatPromptTriggered:connect(funcs.handleSeatPromptTriggered)
 end
 
 -- INTERNAL FUNCTIONS
@@ -43,7 +38,7 @@ function funcs.handleSeatPromptTriggered(player: Player, turretInfo: TurretFacad
 	end
 
 	local seat: BasePart? = turretInfo.TurretSeat
-	assert(seat) -- should never happen
+	assert(seat)
 	if funcs.trySitPlayer(player, seat) then
 		log:debug("Sit success for {}", player.Name)
 
@@ -51,25 +46,26 @@ function funcs.handleSeatPromptTriggered(player: Player, turretInfo: TurretFacad
 		local humanoid: Humanoid? = character:FindFirstChildOfClass("Humanoid")
 		assert(humanoid)
 
-		local cleaner = lifetime.child(prompt)
+		local cleaner = ConnectionCleaner.new()
 		local cleaned = false
 		local function resetPrompt()
 			if cleaned then return end
 			cleaned = true
 			prompt.Enabled = true
-			cleaner.destroy()
+			cleaner:disconnectAll()
 			funcs.handleDismount(player, seat)
 		end
 
-		cleaner.listen(humanoid.Seated, function(active)
+		-- SUBSCRIPTIONS
+		cleaner:add(humanoid.Seated:Connect(function(active)
 			if not active then resetPrompt() end
-		end)
-		cleaner.listen(player.CharacterRemoving, function()
+		end))
+		cleaner:add(player.CharacterRemoving:Connect(function()
 			resetPrompt()
-		end)
-		cleaner.listen(Players.PlayerRemoving, function(playerRemoving: Player)
+		end))
+		cleaner:add(Players.PlayerRemoving:Connect(function(playerRemoving: Player)
 			if playerRemoving == player then resetPrompt() end
-		end)
+		end))
 	end
 end
 
